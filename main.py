@@ -8,10 +8,15 @@ import flet as ft
 
 from src.config.dependencies import YFINANCE_AVAILABLE, PLOTLY_AVAILABLE
 from src.ui.main_app import StockAnalyzerApp
+from src.protection.runtime_guard import RuntimeGuard
 
 
 def main(page) -> None:
     """Main application entry point."""
+    
+    # Start runtime protection
+    runtime_guard = RuntimeGuard()
+    runtime_guard.start_protection()
     
     # Check dependencies first
     if not YFINANCE_AVAILABLE:
@@ -45,6 +50,7 @@ def main(page) -> None:
         def on_disconnect():
             try:
                 print("Application is shutting down...")
+                runtime_guard.stop_protection()
                 app.cleanup()
                 print("Cleanup completed successfully.")
             except Exception as e:
@@ -57,6 +63,7 @@ def main(page) -> None:
         def on_page_close():
             try:
                 print("Page is closing...")
+                runtime_guard.stop_protection()
                 app.cleanup()
             except Exception as e:
                 print(f"Error during page close: {e}")

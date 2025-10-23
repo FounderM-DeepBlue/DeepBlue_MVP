@@ -23,6 +23,8 @@ from ..data.fundamental_analysis import (
 from ..data.options_analysis import evaluate_options
 from ..data.technical_analysis import calculate_indicators, get_base_price, calculate_price_forecast
 from ..utils.cache import DataCache
+from ..utils.validators import SymbolValidator, DataValidator
+from ..utils.logger import setup_logger
 
 
 class StockAnalyzerApp:
@@ -33,6 +35,10 @@ class StockAnalyzerApp:
     def __init__(self, page: ft.Page) -> None:
         """Initialize the application."""
         self.page = page
+        
+        # Setup logging
+        self.logger = setup_logger("stock_analyzer")
+        self.logger.info("Stock Analyzer App initialized")
         
         # Data storage
         self.current_symbol: Optional[str] = None
@@ -259,9 +265,14 @@ class StockAnalyzerApp:
                 self.show_error("Please enter a stock symbol")
                 return
             
-            if not re.match(self.symbol_pattern, symbol):
-                self.show_error("Invalid symbol format. Use letters, numbers, hyphens, and dots only.")
+            # Use SymbolValidator for validation
+            is_valid, error_msg = SymbolValidator.validate_symbol(symbol)
+            if not is_valid:
+                self.logger.warning(f"Invalid symbol entered: {symbol} - {error_msg}")
+                self.show_error(error_msg or "Invalid symbol format")
                 return
+            
+            self.logger.info(f"Starting analysis for symbol: {symbol}")
         
         # Show loading screen
         self.show_loading_screen(symbol)
@@ -376,9 +387,25 @@ class StockAnalyzerApp:
             # Update UI in main thread
             self.page.run_thread(lambda: self._on_analysis_success(symbol, stock))
             
+        except ImportError as e:
+            print(f"Critical error: Missing required dependency: {e}")
+            self.fundamental_data = {'error': f'Missing dependency: {e}'}
+            self.social_sentiment = None
+            self.positive_growth_percent = None
+            self.earnings_date = None
+            self.fundamental_score = None
+            self.options_data = None
+        except ConnectionError as e:
+            print(f"Network error: Could not fetch data: {e}")
+            self.fundamental_data = {'error': f'Network error: {e}'}
+            self.social_sentiment = None
+            self.positive_growth_percent = None
+            self.earnings_date = None
+            self.fundamental_score = None
+            self.options_data = None
         except Exception as e:
             print(f"Warning: Could not fetch fundamental data: {e}")
-            self.fundamental_data = None
+            self.fundamental_data = {'error': f'Data fetch error: {e}'}
             self.social_sentiment = None
             self.positive_growth_percent = None
             self.earnings_date = None
@@ -584,7 +611,7 @@ class StockAnalyzerApp:
             72: "#FFEAA7", 100: "#DDA0DD", 200: "#98D8C8", 400: "#F7DC6F", 420: "#FF9FF3"
         }
 
-    def display_stock_info(self, symbol: str, stock) -> None:
+    def display_stock_info(self, symbol: str, stock: Any) -> None:
         """Display basic stock information."""
         # Always create the placeholder cards first, even if data fetching fails
         self.fundamental_card = ft.Card(
@@ -675,6 +702,22 @@ P/E Ratio: {info.get('trailingPE', 0):.4f}
             self.analysis_card.content.content.controls[1] = analysis_row
             self.page.update()
             
+        except AttributeError as e:
+            print(f"UI component error: {e}")
+            # Create minimal display with error message
+            basic_info = ft.Card(
+                content=ft.Container(
+                    content=ft.Column([
+                        ft.Text("📊 Basic Information", size=18, weight=ft.FontWeight.BOLD, color=ft.Colors.BLUE_800),
+                        ft.Divider(height=2),
+                        ft.Text(f"Symbol: {symbol.upper()}\nUI component error", size=14, color=ft.Colors.ORANGE)
+                    ], spacing=10),
+                    padding=20,
+                    width=CARD_WIDTH,
+                    height=CARD_HEIGHT
+                ),
+                expand=True
+            )
         except Exception as e:
             print(f"Error displaying stock info: {e}")
             import traceback
@@ -686,7 +729,7 @@ P/E Ratio: {info.get('trailingPE', 0):.4f}
                     content=ft.Column([
                         ft.Text("📊 Basic Information", size=18, weight=ft.FontWeight.BOLD, color=ft.Colors.BLUE_800),
                         ft.Divider(height=2),
-                        ft.Text(f"Symbol: {symbol.upper()}\nError loading data", size=14, color=ft.Colors.RED)
+                        ft.Text(f"Symbol: {symbol.upper()}\nError loading data: {str(e)[:50]}...", size=14, color=ft.Colors.RED)
                     ], spacing=10),
                     padding=20,
                     width=CARD_WIDTH,
@@ -1016,6 +1059,12 @@ P/E Ratio: {info.get('trailingPE', 0):.4f}
             # Prepare data
             df = df[["Open", "High", "Low", "Close", "Volume"]].copy()
             df.index.name = "Date"
+            
+            # Validate data before processing
+            is_valid, error_msg = DataValidator.validate_price_data(df)
+            if not is_valid:
+                self.logger.error(f"Data validation failed: {error_msg}")
+                raise ValueError(f"Invalid price data: {error_msg}")
             
             # Calculate indicators
             df_ind = calculate_indicators(df)

@@ -17,7 +17,12 @@ def run_command(command, description):
     print(f"{'='*60}")
     
     try:
-        result = subprocess.run(command, shell=True, check=True, capture_output=True, text=True)
+        # Handle both string and list commands
+        if isinstance(command, str):
+            result = subprocess.run(command, shell=True, check=True, capture_output=True, text=True)
+        else:
+            result = subprocess.run(command, check=True, capture_output=True, text=True)
+        
         print(f"✅ {description} - SUCCESS")
         if result.stdout:
             print("Output:", result.stdout)
@@ -47,11 +52,11 @@ def install_dependencies():
     print("\n📦 Installing dependencies...")
     
     # Upgrade pip first
-    if not run_command(f"{sys.executable} -m pip install --upgrade pip", "Upgrading pip"):
+    if not run_command([sys.executable, "-m", "pip", "install", "--upgrade", "pip"], "Upgrading pip"):
         return False
     
     # Install requirements
-    if not run_command(f"{sys.executable} -m pip install -r requirements.txt", "Installing requirements"):
+    if not run_command([sys.executable, "-m", "pip", "install", "-r", "requirements.txt"], "Installing requirements"):
         return False
     
     return True
@@ -140,7 +145,12 @@ coll = COLLECT(
 )
 '''
     
-    with open('StockCryptoAnalyzer.spec', 'w') as f:
+    # Validate and create spec file path
+    spec_path = Path('StockCryptoAnalyzer.spec').resolve()
+    if not spec_path.parent.samefile(Path.cwd()):
+        raise ValueError("Invalid file path - spec file must be in project directory")
+    
+    with open(spec_path, 'w', encoding='utf-8') as f:
         f.write(spec_content)
     
     print("✅ Created PyInstaller spec file")
@@ -162,7 +172,7 @@ def build_executable():
     create_spec_file()
     
     # Build with PyInstaller
-    if not run_command(f"{sys.executable} -m PyInstaller StockCryptoAnalyzer.spec", "Building executable"):
+    if not run_command([sys.executable, "-m", "PyInstaller", "StockCryptoAnalyzer.spec"], "Building executable"):
         return False
     
     return True
@@ -195,7 +205,12 @@ For support or issues, please check the README.md file.
         pyinstaller_version=subprocess.run([sys.executable, '-m', 'pip', 'show', 'pyinstaller'], capture_output=True, text=True).stdout.split('\n')[1].split(': ')[1] if 'pyinstaller' in subprocess.run([sys.executable, '-m', 'pip', 'list'], capture_output=True, text=True).stdout else 'Unknown'
     )
     
-    with open('BUILD_INFO.txt', 'w') as f:
+    # Validate and create build info file path
+    info_path = Path('BUILD_INFO.txt').resolve()
+    if not info_path.parent.samefile(Path.cwd()):
+        raise ValueError("Invalid file path - build info must be in project directory")
+    
+    with open(info_path, 'w', encoding='utf-8') as f:
         f.write(info_content)
     
     print("✅ Created build information file")

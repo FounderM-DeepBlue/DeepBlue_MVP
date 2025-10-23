@@ -1,4 +1,5 @@
 #Requires -RunAsAdministrator
+# This script requires administrator privileges to install Python and modify system settings
 
 <#
 .SYNOPSIS
@@ -364,6 +365,13 @@ function Main {
     if (-not (Test-Administrator)) {
         Write-ColoredOutput "❌ This script requires administrator privileges!" $Colors.Error
         Write-ColoredOutput "Please run PowerShell as Administrator and try again." $Colors.Warning
+        Write-Host "`n" -NoNewline
+        Write-Host "How to run as Administrator:" -ForegroundColor $Colors.Info
+        Write-Host "1. Right-click on PowerShell" -ForegroundColor $Colors.Info
+        Write-Host "2. Select 'Run as Administrator'" -ForegroundColor $Colors.Info
+        Write-Host "3. Navigate to this folder" -ForegroundColor $Colors.Info
+        Write-Host "4. Run: .\build__exe.ps1" -ForegroundColor $Colors.Info
+        Write-Host "`n" -NoNewline
         Read-Host "Press Enter to exit"
         exit 1
     }

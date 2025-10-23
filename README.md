@@ -10,11 +10,19 @@ A comprehensive desktop application for analyzing stocks and cryptocurrencies wi
 
 ### **Option 1: Automated Setup (Recommended for Windows)**
 
+#### **For Complete Beginners (No Python installed):**
 1. **Download the ZIP file** from this repository
 2. **Extract** the ZIP file to your desired location
 3. **Right-click** on `build__exe.ps1` and select **"Run with PowerShell"**
+   - ⚠️ **Important:** You must run PowerShell as Administrator
    - This will automatically install Python 3.13, dependencies, and build the executable
 4. **Find your executable** in: `dist\StockCryptoAnalyzer\StockCryptoAnalyzer.exe`
+
+#### **For Users with Python Already Installed:**
+1. **Download and extract** the ZIP file
+2. **Right-click** on `setup_simple.ps1` and select **"Run with PowerShell"**
+   - ✅ **No administrator privileges required**
+   - This will install dependencies and optionally build the executable
 
 ### **Option 2: Manual Python Setup**
 
@@ -31,6 +39,13 @@ A comprehensive desktop application for analyzing stocks and cryptocurrencies wi
    ```
 
 ## 📋 Features
+
+### 🔐 **Security & Protection**
+- **Runtime Protection**: Anti-tampering and debugging detection
+- **Algorithm Protection**: Secure financial algorithm implementation
+- **Input Validation**: Comprehensive validation of all user inputs
+- **Encryption**: Encrypted configuration and sensitive data
+- **Logging System**: Detailed logging for monitoring and debugging
 
 ### 📊 **Technical Analysis**
 - **Interactive Charts** with Plotly integration
@@ -253,6 +268,29 @@ pip install -r requirements.txt
 # 2. Verify symbol is correct (e.g., BTC-USD not BTC)
 # 3. Try different symbol
 # 4. Restart application
+```
+
+### **PowerShell Script Issues:**
+
+#### **"Script cannot be run" Error:**
+```bash
+# Solution: Run PowerShell as Administrator
+# 1. Right-click on PowerShell
+# 2. Select "Run as Administrator"
+# 3. Navigate to your project folder
+# 4. Run: .\build__exe.ps1
+```
+
+#### **"Execution Policy" Error:**
+```bash
+# Solution: Allow script execution
+Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
+```
+
+#### **Alternative: Use Simple Setup Script:**
+```bash
+# If you already have Python 3.11+ installed:
+.\setup_simple.ps1
 ```
 
 ### **Getting Help:**
