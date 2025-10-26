@@ -1341,7 +1341,24 @@ P/E Ratio: {info.get('trailingPE', 0):.4f}
         import plotly.io as pio
         import base64
         import time
+        import os
         from ..data.technical_analysis import get_base_price
+        
+        # Configure kaleido to find Chrome if not already set
+        if 'KALEIDO_BROWSER' not in os.environ:
+            chrome_paths = [
+                r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+                r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+                r"C:\Program Files\Google\Chrome Beta\Application\chrome.exe",
+                r"C:\Program Files (x86)\Google\Chrome Beta\Application\chrome.exe",
+                os.path.expanduser(r"~\AppData\Local\Google\Chrome\Application\chrome.exe"),
+            ]
+            
+            for chrome_path in chrome_paths:
+                if os.path.exists(chrome_path):
+                    os.environ['KALEIDO_BROWSER'] = chrome_path
+                    self.logger.info(f"Configured kaleido to use Chrome at: {chrome_path}")
+                    break
         
         # Create cache key based on symbol, timeframe, and MA settings
         mav_list = [period for period, checkbox in self.ma_checkboxes.items() if checkbox.value]
@@ -1522,8 +1539,12 @@ P/E Ratio: {info.get('trailingPE', 0):.4f}
         chart_width = 2400  # Much wider for detailed analysis
         chart_height = 800  # Increased height proportionally
         # Scale=1 for faster rendering
-        img_bytes = pio.to_image(fig, format="png", width=chart_width, height=chart_height, scale=1)
-        chart_image = base64.b64encode(img_bytes).decode()
+        try:
+            img_bytes = pio.to_image(fig, format="png", width=chart_width, height=chart_height, scale=1)
+            chart_image = base64.b64encode(img_bytes).decode()
+        except Exception as e:
+            self.logger.error(f"Error generating chart image: {e}")
+            raise
         
         # Cache the result
         self.chart_cache[cache_key] = chart_image

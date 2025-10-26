@@ -88,6 +88,7 @@ def main_entry():
     # Set up signal handlers in the main thread
     import signal
     import sys
+    import time
     
     def signal_handler(signum, frame):
         print(f"\nReceived signal {signum}. Shutting down gracefully...")
@@ -104,9 +105,9 @@ def main_entry():
         print("\nApplication interrupted by user. Shutting down gracefully...")
     except Exception as e:
         print(f"Error starting application: {e}")
-        print("Press Enter to exit...")
+        print("Application will close in 5 seconds...")
         try:
-            input()
+            time.sleep(5)  # Wait 5 seconds instead of waiting for user input
         except KeyboardInterrupt:
             print("\nForced exit.")
     finally:
