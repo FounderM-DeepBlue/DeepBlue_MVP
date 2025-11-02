@@ -2,4 +2,5 @@
 
 from .input_view import InputView  # noqa: F401
 from .loading_view import LoadingView  # noqa: F401
+from .results_view import ResultsView  # noqa: F401
 
