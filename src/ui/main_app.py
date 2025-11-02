@@ -13,7 +13,7 @@ import signal
 import sys
 import atexit
 
-from ..config.constants import CARD_WIDTH, CARD_HEIGHT, OPTIONS_TABLE_HEIGHT, OPTIONS_TABLE_WIDTH
+from ..config.constants import OPTIONS_TABLE_HEIGHT, OPTIONS_TABLE_WIDTH
 from ..config.dependencies import YFINANCE_AVAILABLE, PLOTLY_AVAILABLE
 from ..data.yahoo_client import YahooClient
 from ..data.fundamental_analysis import (
@@ -25,7 +25,7 @@ from ..data.technical_analysis import calculate_indicators, get_early_entry_pric
 from ..utils.cache import DataCache
 from ..utils.validators import SymbolValidator
 from ..utils.logger import setup_logger
-from .components import ChartBuilder, ChartLegend
+from .components import ChartBuilder, ChartLegend, StockInfoDisplay
 from .handlers import ChartHandler
 
 
@@ -116,6 +116,7 @@ class StockAnalyzerApp:
             "set_last_forecast_key": lambda key: setattr(self, "_last_forecast_key", key),
             "get_last_forecast_key": lambda: getattr(self, "_last_forecast_key", None),
         }, self.chart_builder, self.chart_legend)
+        self.stock_info_display = StockInfoDisplay(self.page, logger=self.logger)
         
         self.setup_page()
         self.setup_ui()
@@ -651,141 +652,22 @@ class StockAnalyzerApp:
         }
 
     def display_stock_info(self, symbol: str, stock: Any) -> None:
-        """Display basic stock information."""
-        # Always create the placeholder cards first, even if data fetching fails
-        self.fundamental_card = ft.Card(
-            content=ft.Container(
-                content=ft.Column([
-                    ft.Text("💰 Fundamental Analysis", size=18, weight=ft.FontWeight.BOLD, color=ft.Colors.BLUE_800),
-                    ft.Divider(height=2),
-                    ft.Container(height=300)  # Empty space for analysis content
-                ], spacing=10),
-                padding=20,
-                width=CARD_WIDTH,
-                height=CARD_HEIGHT
-            ),
-            expand=True
-        )
-        
-        self.options_card = ft.Card(
-            content=ft.Container(
-                content=ft.Column([
-                    ft.Text("📈 Options Chain", size=18, weight=ft.FontWeight.BOLD, color=ft.Colors.BLUE_800),
-                    ft.Divider(height=2),
-                    ft.Container(height=300)  # Empty space for options data
-                ], spacing=10),
-                padding=20,
-                width=CARD_WIDTH,
-                height=CARD_HEIGHT
-            ),
-            expand=True
-        )
-        
+        """Display basic stock information using the StockInfoDisplay component."""
+        if not hasattr(self, "analysis_card") or self.analysis_card is None:
+            if self.logger:
+                self.logger.warning("Analysis card not initialized; skipping stock info display")
+            return
+
+        result = self.stock_info_display.render(symbol, stock)
+        self.fundamental_card = result.fundamental_card
+        self.options_card = result.options_card
+
         try:
-            # Handle both yfinance Ticker and YahooClient
-            info = {}
-            
-            # Try to get info from stock object
-            if hasattr(stock, 'info'):
-                if callable(stock.info):
-                    # YahooClient has info() method
-                    info = stock.info()
-                else:
-                    # yfinance Ticker has info property
-                    info = stock.info
-            elif hasattr(stock, '_ticker') and hasattr(stock._ticker, 'info'):
-                info = stock._ticker.info
-            
-            # Ensure info is a dict
-            if not isinstance(info, dict):
-                print(f"Warning: info is type {type(info)}, converting to dict")
-                if hasattr(info, '__dict__'):
-                    info = info.__dict__
-                else:
-                    info = {}
-            
-            # Create basic info text with safe gets
-            info_text = f"""
-Symbol: {symbol.upper()}
-Name: {info.get('longName', 'N/A')}
-Sector: {info.get('sector', 'N/A')}
-Industry: {info.get('industry', 'N/A')}
-Market Cap: ${info.get('marketCap', 0):,}
-P/E Ratio: {info.get('trailingPE', 0):.4f}
-52W High: ${info.get('fiftyTwoWeekHigh', 0):.2f}
-52W Low: ${info.get('fiftyTwoWeekLow', 0):.2f}
-            """.strip()
-            
-            # Basic information card
-            basic_info = ft.Card(
-                content=ft.Container(
-                    content=ft.Column([
-                        ft.Text("📊 Basic Information", size=18, weight=ft.FontWeight.BOLD, color=ft.Colors.BLUE_800),
-                        ft.Divider(height=2),
-                        ft.Text(info_text, size=14, color=ft.Colors.GREY_700)
-                    ], spacing=10),
-                    padding=20,
-                    width=CARD_WIDTH,
-                    height=CARD_HEIGHT
-                ),
-                expand=True
-            )
-            
-            # Create row with three cards
-            analysis_row = ft.Row(
-                controls=[basic_info, self.fundamental_card, self.options_card],
-                spacing=10
-            )
-            
-            # Update the analysis card content
-            self.analysis_card.content.content.controls[1] = analysis_row
+            self.analysis_card.content.content.controls[1] = result.analysis_row
             self.page.update()
-            
-        except AttributeError as e:
-            print(f"UI component error: {e}")
-            # Create minimal display with error message
-            basic_info = ft.Card(
-                content=ft.Container(
-                    content=ft.Column([
-                        ft.Text("📊 Basic Information", size=18, weight=ft.FontWeight.BOLD, color=ft.Colors.BLUE_800),
-                        ft.Divider(height=2),
-                        ft.Text(f"Symbol: {symbol.upper()}\nUI component error", size=14, color=ft.Colors.ORANGE)
-                    ], spacing=10),
-                    padding=20,
-                    width=CARD_WIDTH,
-                    height=CARD_HEIGHT
-                ),
-                expand=True
-            )
-        except Exception as e:
-            print(f"Error displaying stock info: {e}")
-            import traceback
-            traceback.print_exc()
-            
-            # Even on error, create a minimal display
-            basic_info = ft.Card(
-                content=ft.Container(
-                    content=ft.Column([
-                        ft.Text("📊 Basic Information", size=18, weight=ft.FontWeight.BOLD, color=ft.Colors.BLUE_800),
-                        ft.Divider(height=2),
-                        ft.Text(f"Symbol: {symbol.upper()}\nError loading data: {str(e)[:50]}...", size=14, color=ft.Colors.RED)
-                    ], spacing=10),
-                    padding=20,
-                    width=CARD_WIDTH,
-                    height=CARD_HEIGHT
-                ),
-                expand=True
-            )
-            
-            # Create row with three cards
-            analysis_row = ft.Row(
-                controls=[basic_info, self.fundamental_card, self.options_card],
-                spacing=10
-            )
-            
-            # Update the analysis card content
-            self.analysis_card.content.content.controls[1] = analysis_row
-            self.page.update()
+        except Exception as exc:  # pragma: no cover - defensive UI fallback
+            if self.logger:
+                self.logger.exception("Failed to render stock info row: %s", exc)
 
     def display_fundamental_analysis(self, ticker: str) -> None:
         """Display fundamental analysis results in the compact UI."""

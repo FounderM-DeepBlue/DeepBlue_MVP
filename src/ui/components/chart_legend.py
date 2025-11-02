@@ -61,6 +61,24 @@ class ChartLegend:
         )
         legend_items.append(ft.Divider(height=1))
 
+        last_rsi = (
+            df_ind["RSI"].iloc[-1]
+            if "RSI" in df_ind and not df_ind.empty
+            else np.nan
+        )
+
+        if not np.isnan(last_rsi):
+            legend_items.append(
+                ft.Row(
+                    [
+                        ft.Container(width=20, height=2, bgcolor="#8e44ad"),
+                        ft.Text(f"RSI (14): {last_rsi:.1f}", size=11),
+                    ],
+                    spacing=8,
+                )
+            )
+            legend_items.append(ft.Divider(height=1))
+
         mav_list = [
             period
             for period, checkbox in ma_checkboxes.items()

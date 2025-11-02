@@ -133,9 +133,10 @@ class ChartBuilder:
             subplot_titles=(
                 f"{symbol} - ${current_price:.2f} | RSI: {last_rsi:.1f}"
                 if not np.isnan(last_rsi)
-                else f"{symbol} - ${current_price:.2f}"
+                else f"{symbol} - ${current_price:.2f}",
+                "Volume",
             ),
-            row_heights=[0.7, 0.3],
+            row_heights=[0.75, 0.25],
         )
 
         # Add candlestick chart with enhanced hover info.
