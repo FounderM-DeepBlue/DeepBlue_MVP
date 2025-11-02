@@ -26,6 +26,7 @@ from ..utils.cache import DataCache
 from ..utils.validators import SymbolValidator
 from ..utils.logger import setup_logger
 from .components import ChartBuilder, ChartLegend, StockInfoDisplay, FundamentalCard, OptionsCard
+from .views import InputView
 from .handlers import ChartHandler
 
 
@@ -119,6 +120,7 @@ class StockAnalyzerApp:
         self.stock_info_display = StockInfoDisplay(self.page, logger=self.logger)
         self.fundamental_card_component: Optional[FundamentalCard] = None
         self.options_card_component: Optional[OptionsCard] = None
+        self.input_view = InputView(self.page, logger=self.logger)
         
         self.setup_page()
         self.setup_ui()
@@ -163,64 +165,9 @@ class StockAnalyzerApp:
         # Clear main column
         self.main_column.controls.clear()
         
-        # Create centered input screen
-        self.symbol_field = ft.TextField(
-            label="Stock/Crypto Symbol",
-            hint_text="e.g., AAPL, BTC-USD, ETH-USD",
-            prefix_icon=ft.Icons.SEARCH,
-            border=ft.InputBorder.OUTLINE,
-            width=400,
-            text_size=16,
-            on_submit=self.analyze_stock
-        )
-        
-        self.analyze_button = ft.ElevatedButton(
-            text="Analyze Stock",
-            icon=ft.Icons.ANALYTICS,
-            on_click=self.analyze_stock,
-            style=ft.ButtonStyle(
-                bgcolor=ft.Colors.BLUE_600,
-                color=ft.Colors.WHITE
-            )
-        )
-        
-        input_screen = ft.Container(
-            content=ft.Column([
-                ft.Container(height=50),  # Top spacing
-                ft.Text(
-                    "Stock & Crypto Automated Analysis",
-                    size=32,
-                    weight=ft.FontWeight.BOLD,
-                    color=ft.Colors.BLUE_800,
-                    text_align=ft.TextAlign.CENTER
-                ),
-                ft.Text(
-                    "Comprehensive analysis with fundamentals, options, and technical indicators",
-                    size=16,
-                    color=ft.Colors.GREY_600,
-                    text_align=ft.TextAlign.CENTER
-                ),
-                ft.Container(height=30),
-                ft.Row([
-                    self.symbol_field,
-                    self.analyze_button
-                ], alignment=ft.MainAxisAlignment.CENTER),
-                ft.Container(height=30),
-                ft.Text(
-                    "Enter a stock or crypto symbol to get started",
-                    size=14,
-                    color=ft.Colors.GREY_500,
-                    text_align=ft.TextAlign.CENTER
-                ),
-                ft.Container(height=100)  # Bottom spacing
-            ],
-                horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-                alignment=ft.MainAxisAlignment.CENTER,
-                expand=True
-            ),
-            alignment=ft.alignment.center,
-            expand=True
-        )
+        input_screen = self.input_view.create_view(self.analyze_stock)
+        self.symbol_field = self.input_view.symbol_field
+        self.analyze_button = self.input_view.analyze_button
         
         self.main_column.controls.append(input_screen)
         self.page.update()
