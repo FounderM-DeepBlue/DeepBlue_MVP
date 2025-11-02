@@ -25,7 +25,7 @@ from ..data.technical_analysis import calculate_indicators, get_early_entry_pric
 from ..utils.cache import DataCache
 from ..utils.validators import SymbolValidator, DataValidator
 from ..utils.logger import setup_logger
-from .components import ChartBuilder
+from .components import ChartBuilder, ChartLegend
 
 
 class StockAnalyzerApp:
@@ -90,6 +90,10 @@ class StockAnalyzerApp:
             "chart_cache_timestamp": self.chart_cache_timestamp,
             "chart_cache_ttl": self.chart_cache_ttl,
             "timeframe_dropdown": lambda: self.timeframe_dropdown,
+        })
+        self.chart_legend = ChartLegend({
+            "ma_checkboxes": lambda: self.ma_checkboxes,
+            "ma_color_map": lambda: self.ma_color_map,
         })
         
         self.setup_page()
@@ -1190,7 +1194,12 @@ P/E Ratio: {info.get('trailingPE', 0):.4f}
             
             # Create legend box and display chart with legend
             print("Creating legend box...")
-            legend_box = self.create_legend_box(df_ind, early_entry_price, mid_entry_price, deep_entry_price)
+            legend_box = self.chart_legend.create_legend(
+                df_ind,
+                early_entry_price,
+                mid_entry_price,
+                deep_entry_price,
+            )
             print("Legend box created!")
             
             print("Creating chart and legend row...")
@@ -1281,117 +1290,6 @@ P/E Ratio: {info.get('trailingPE', 0):.4f}
         if hasattr(self, 'options_card') and self.options_card:
             print(f"Forecast data available: {self.forecast_data is not None}")
             self.display_options_analysis(ticker)
-
-    def create_legend_box(self, df_ind, early_entry_price: float, mid_entry_price: float = None, deep_entry_price: float = None) -> ft.Container:
-        """Create a separate legend box for the chart with price values."""
-        import numpy as np
-        
-        legend_items = []
-        
-        # Get current price and last values
-        current_price = df_ind['Close'].iloc[-1] if not df_ind.empty else 0
-        last_support = df_ind["Support"].iloc[-1] if "Support" in df_ind and not df_ind.empty else np.nan
-        last_resistance = df_ind["Resistance"].iloc[-1] if "Resistance" in df_ind and not df_ind.empty else np.nan
-        
-        # Add current price
-        legend_items.append(
-            ft.Row([
-                ft.Container(width=20, height=3, bgcolor="black"),
-                ft.Text(f"Current Price: ${current_price:.2f}", size=12, weight=ft.FontWeight.BOLD)
-            ], spacing=8)
-        )
-        legend_items.append(ft.Divider(height=1))
-        
-        # Add moving averages with current values
-        mav_list = [period for period, checkbox in self.ma_checkboxes.items() if checkbox.value]
-        for ma in mav_list:
-            color = self.ma_color_map[ma]
-            ma_value = df_ind['Close'].rolling(window=ma).mean().iloc[-1] if len(df_ind) >= ma else np.nan
-            legend_items.append(
-                ft.Row([
-                    ft.Container(width=20, height=3, bgcolor=color),
-                    ft.Text(f"{ma}-day MA: ${ma_value:.2f}" if not np.isnan(ma_value) else f"{ma}-day MA: N/A", size=11)
-                ], spacing=8)
-            )
-        
-        if mav_list:
-            legend_items.append(ft.Divider(height=1))
-        
-        # Add support/resistance lines with values
-        if "Support" in df_ind and df_ind["Support"].notna().any() and not np.isnan(last_support):
-            legend_items.append(
-                ft.Row([
-                    ft.Container(width=20, height=2, bgcolor="green"),
-                    ft.Text(f"Support: ${last_support:.2f}", size=11)
-                ], spacing=8)
-            )
-        
-        if "Resistance" in df_ind and df_ind["Resistance"].notna().any() and not np.isnan(last_resistance):
-            legend_items.append(
-                ft.Row([
-                    ft.Container(width=20, height=2, bgcolor="red"),
-                    ft.Text(f"Resistance: ${last_resistance:.2f}", size=11)
-                ], spacing=8)
-            )
-        
-        # Add Early Entry marker with values
-        if not np.isnan(early_entry_price):
-            legend_items.append(
-                ft.Row([
-                    ft.Container(width=20, height=2, bgcolor="orange"),
-                    ft.Text(f"Early Entry: ${early_entry_price:.2f}", size=11)
-                ], spacing=8)
-            )
-            # early_entry_buffer calculation kept for potential future use
-            # early_entry_buffer = round(early_entry_price * 0.95, 2)
-        
-        # Add Mid Entry marker with values
-        if mid_entry_price is not None and not np.isnan(mid_entry_price):
-            legend_items.append(
-                ft.Row([
-                    ft.Container(width=20, height=2, bgcolor="blue"),
-                    ft.Text(f"Mid Entry: ${mid_entry_price:.2f}", size=11)
-                ], spacing=8)
-            )
-        
-        # Add Deep Entry marker with values
-        if deep_entry_price is not None and not np.isnan(deep_entry_price):
-            legend_items.append(
-                ft.Row([
-                    ft.Container(width=20, height=2, bgcolor="teal"),
-                    ft.Text(f"Deep Entry: ${deep_entry_price:.2f}", size=11)
-                ], spacing=8)
-            )
-        
-        if not np.isnan(early_entry_price):
-            legend_items.append(ft.Divider(height=1))
-        
-        # Add volume legend
-        legend_items.append(
-            ft.Row([
-                ft.Container(width=20, height=2, bgcolor="lightgreen"),
-                ft.Text("Volume (Up)", size=11)
-            ], spacing=8)
-        )
-        legend_items.append(
-            ft.Row([
-                ft.Container(width=20, height=2, bgcolor="lightcoral"),
-                ft.Text("Volume (Down)", size=11)
-            ], spacing=8)
-        )
-        
-        # Create legend box
-        return ft.Container(
-            content=ft.Column([
-                ft.Text("Legend", size=14, weight=ft.FontWeight.BOLD),
-                ft.Divider(height=1),
-                ft.Column(legend_items, spacing=5)
-            ], spacing=8),
-            padding=15,
-            bgcolor=ft.Colors.GREY_50,
-            border_radius=8,
-            border=ft.border.all(1, ft.Colors.GREY_300)
-        )
 
     def show_analysis_summary(self, df_ind, current_price: float, rsi: float, early_entry_price: float) -> None:
         """Show a summary of the technical and fundamental analysis."""
