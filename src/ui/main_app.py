@@ -23,9 +23,10 @@ from ..data.fundamental_analysis import (
 from ..data.options_analysis import evaluate_options
 from ..data.technical_analysis import calculate_indicators, get_early_entry_price, get_mid_entry_price, get_deep_entry_price, calculate_price_forecast
 from ..utils.cache import DataCache
-from ..utils.validators import SymbolValidator, DataValidator
+from ..utils.validators import SymbolValidator
 from ..utils.logger import setup_logger
 from .components import ChartBuilder, ChartLegend
+from .handlers import ChartHandler
 
 
 class StockAnalyzerApp:
@@ -95,6 +96,26 @@ class StockAnalyzerApp:
             "ma_checkboxes": lambda: self.ma_checkboxes,
             "ma_color_map": lambda: self.ma_color_map,
         })
+        self.chart_handler = ChartHandler({
+            "page": self.page,
+            "executor": lambda: self.executor,
+            "executor_shutdown": lambda: self.executor_shutdown,
+            "current_symbol": lambda: self.current_symbol,
+            "update_button": lambda: getattr(self, "update_button", None),
+            "timeframe_dropdown": lambda: getattr(self, "timeframe_dropdown", None),
+            "timeframe_map": lambda: getattr(self, "timeframe_map", {}),
+            "data_cache": self.data_cache,
+            "logger": self.logger,
+            "set_current_df": lambda df: setattr(self, "current_df", df),
+            "show_analysis_summary": self.show_analysis_summary,
+            "display_options_analysis": self.display_options_analysis,
+            "chart_card": lambda: getattr(self, "chart_card", None),
+            "options_card": lambda: getattr(self, "options_card", None),
+            "set_forecast_data": lambda data: setattr(self, "forecast_data", data),
+            "get_forecast_data": lambda: self.forecast_data,
+            "set_last_forecast_key": lambda key: setattr(self, "_last_forecast_key", key),
+            "get_last_forecast_key": lambda: getattr(self, "_last_forecast_key", None),
+        }, self.chart_builder, self.chart_legend)
         
         self.setup_page()
         self.setup_ui()
@@ -469,7 +490,7 @@ class StockAnalyzerApp:
             # UPDATE CHART - This calculates the forecast asynchronously
             # When chart completes, it will refresh the options display with forecast
             try:
-                self.update_chart()
+                self.chart_handler.update_chart()
             except Exception as e:
                 print(f"Error updating chart: {e}")
                 import traceback
@@ -599,7 +620,7 @@ class StockAnalyzerApp:
             value="2 Years",
             options=[ft.dropdown.Option(key) for key in self.timeframe_map.keys()],
             width=150,
-            on_change=self.update_chart
+            on_change=self.chart_handler.update_chart
         )
         
         # Moving averages checkboxes
@@ -616,7 +637,7 @@ class StockAnalyzerApp:
         self.update_button = ft.ElevatedButton(
             text="Update Chart",
             icon=ft.Icons.REFRESH,
-            on_click=self.update_chart,
+            on_click=self.chart_handler.update_chart,
             style=ft.ButtonStyle(
                 bgcolor=ft.Colors.BLUE_600,
                 color=ft.Colors.WHITE
@@ -1042,236 +1063,6 @@ P/E Ratio: {info.get('trailingPE', 0):.4f}
         options_column = ft.Column(options_content, spacing=8, scroll=ft.ScrollMode.ADAPTIVE)
         
         self.options_card.content.content.controls[1] = options_column
-        self.page.update()
-
-    def update_chart(self, e=None) -> None:
-        """Update the technical analysis chart."""
-        print(f"update_chart called for {self.current_symbol}")
-        
-        if not self.current_symbol:
-            return
-        
-        # Disable update button during loading
-        self.update_button.disabled = True
-        self.update_button.text = "Updating..."
-        self.page.update()
-        
-        # Start async chart update
-        if not self.executor_shutdown:
-            try:
-                self.executor.submit(self._update_chart_async)
-            except RuntimeError:
-                # Executor might be shut down, run synchronously as fallback
-                self._update_chart_async()
-        else:
-            # Executor is shut down, run synchronously
-            self._update_chart_async()
-
-    def _update_chart_async(self) -> None:
-        """Asynchronous chart update."""
-        try:
-            # Check if controls are initialized
-            if not self.timeframe_dropdown:
-                print("Chart controls not initialized - skipping chart update")
-                return
-                
-            # Get timeframe
-            from ..config.dependencies import YFINANCE_AVAILABLE
-            from ..data.yahoo_client import YahooClient
-            from ..data.technical_analysis import calculate_indicators, get_early_entry_price, get_mid_entry_price, get_deep_entry_price
-            from ..utils.cache import DataCache
-            import yfinance as yf
-            from ..utils.exceptions import StockDataError
-            
-            # Use the global data cache
-            from ..config import constants
-            
-            period = self.timeframe_map[self.timeframe_dropdown.value]
-            
-            # Check cache first
-            df = self.data_cache.get(self.current_symbol, period)
-            
-            if df is None:
-                # Check if yfinance is available
-                if not YFINANCE_AVAILABLE:
-                    raise ImportError("yfinance is not available. Please install it with: pip install yfinance")
-                
-                # Fetch data
-                stock = yf.Ticker(self.current_symbol)
-                df = stock.history(period=period)
-                
-                if df.empty:
-                    raise StockDataError(f"No data for {self.current_symbol} in '{period}' timeframe.")
-                
-                # Cache the data
-                self.data_cache.set(self.current_symbol, period, df)
-            
-            # Prepare data
-            df = df[["Open", "High", "Low", "Close", "Volume"]].copy()
-            df.index.name = "Date"
-            
-            # Validate data before processing
-            is_valid, error_msg = DataValidator.validate_price_data(df)
-            if not is_valid:
-                self.logger.error(f"Data validation failed: {error_msg}")
-                raise ValueError(f"Invalid price data: {error_msg}")
-            
-            # Calculate indicators
-            df_ind = calculate_indicators(df)
-            self.current_df = df_ind
-            
-            # Update UI in main thread - pass period for forecast caching
-            self.page.run_thread(lambda: self._on_chart_success(df_ind, period))
-            
-        except Exception as e:
-            error_msg = str(e)
-            self.page.run_thread(lambda: self._on_chart_error(error_msg))
-
-    def _on_chart_success(self, df_ind, period: str) -> None:
-        """Handle successful chart update."""
-        try:
-            # Check if Plotly is available
-            from ..config.dependencies import PLOTLY_AVAILABLE
-            from ..data.technical_analysis import get_early_entry_price, get_mid_entry_price, get_deep_entry_price, calculate_price_forecast
-            import numpy as np
-            
-            if not PLOTLY_AVAILABLE:
-                raise ImportError("Plotly not available. Please install with: pip install plotly")
-            
-            # Calculate all entry prices once and cap at the end (avoid recomputation)
-            early_entry_price = get_early_entry_price(df_ind)
-            mid_entry_price = get_mid_entry_price(df_ind, early_entry=early_entry_price)
-            deep_entry_price = get_deep_entry_price(df_ind, early_entry=early_entry_price, mid_entry=mid_entry_price)
-            # early_entry_buffer calculation kept for potential future use
-            # early_entry_buffer = round(early_entry_price * 0.95, 2) if not np.isnan(early_entry_price) else None
-            
-            # Get last values for legend
-            last_support = df_ind["Support"].iloc[-1] if "Support" in df_ind and not df_ind.empty else np.nan
-            last_resistance = df_ind["Resistance"].iloc[-1] if "Resistance" in df_ind and not df_ind.empty else np.nan
-            last_rsi = df_ind["RSI"].iloc[-1] if "RSI" in df_ind and not df_ind.empty else np.nan
-            
-            # Build moving averages list
-            mav_list = [period_ma for period_ma, checkbox in self.ma_checkboxes.items() if checkbox.value]
-            
-            # Get current price for display
-            current_price = df_ind["Close"].iloc[-1]
-            
-            # Calculate and cache the forecast - ALWAYS based on 2 years of data, not current timeframe
-            # Only calculate once per symbol, not per timeframe
-            forecast_cache_key = f"{self.current_symbol}_forecast"
-            
-            if not self.forecast_data or not hasattr(self, '_last_forecast_key') or self._last_forecast_key != forecast_cache_key:
-                print(f"Calculating price forecast for {self.current_symbol} (always using 2y data)...")
-                
-                # Fetch 2 years of data specifically for forecast (independent of chart timeframe)
-                import yfinance as yf
-                forecast_stock = yf.Ticker(self.current_symbol)
-                df_2y = forecast_stock.history(period="2y")
-                
-                if not df_2y.empty:
-                    df_2y = df_2y[["Open", "High", "Low", "Close", "Volume"]].copy()
-                    df_2y_ind = calculate_indicators(df_2y)
-                    self.forecast_data = calculate_price_forecast(df_2y_ind)
-                    self._last_forecast_key = forecast_cache_key
-                    print(f"Forecast calculated (2y data): {self.forecast_data}")
-                else:
-                    print("Could not fetch 2y data for forecast, using current timeframe data")
-                    self.forecast_data = calculate_price_forecast(df_ind)
-                    self._last_forecast_key = forecast_cache_key
-            else:
-                print(f"Using cached forecast data for {self.current_symbol}")
-            
-            # Create and display Plotly chart
-            print("Creating Plotly chart...")
-            try:
-                chart_image = self.chart_builder.create_chart(df_ind)
-                print("Chart image created successfully!")
-            except Exception as chart_error:
-                print(f"ERROR creating chart: {chart_error}")
-                import traceback
-                traceback.print_exc()
-                raise
-            
-            # Create legend box and display chart with legend
-            print("Creating legend box...")
-            legend_box = self.chart_legend.create_legend(
-                df_ind,
-                early_entry_price,
-                mid_entry_price,
-                deep_entry_price,
-            )
-            print("Legend box created!")
-            
-            print("Creating chart and legend row...")
-            chart_and_legend = ft.Row([
-                ft.Container(
-                    content=ft.Image(
-                        src_base64=chart_image,
-                        width=None,  # Allow full width
-                        height=800,  # Match the chart height
-                        fit=ft.ImageFit.CONTAIN,
-                        expand=True
-                    ),
-                    expand=True
-                ),
-                ft.Container(
-                    content=legend_box,
-                    width=220,  # Slightly wider for price values
-                    padding=10
-                )
-            ], spacing=10)
-            print("Chart and legend row created!")
-            
-            print("Updating chart card...")
-            self.chart_card.content.content.controls[1] = chart_and_legend
-            print("Chart card updated!")
-            
-            # Show analysis summary
-            print("Showing analysis summary...")
-            try:
-                self.show_analysis_summary(df_ind, current_price, last_rsi, early_entry_price)
-                print("Analysis summary shown!")
-            except Exception as summary_error:
-                print(f"ERROR in show_analysis_summary: {summary_error}")
-                import traceback
-                traceback.print_exc()
-            
-            # ALWAYS refresh options display after chart completes (forecast is now ready)
-            print(f"Chart complete - current_symbol: {self.current_symbol}, has options_card: {hasattr(self, 'options_card')}, forecast_data: {self.forecast_data is not None}")
-            
-            if self.current_symbol and hasattr(self, 'options_card') and self.options_card:
-                print(f"Refreshing options with calculated forecast for {self.current_symbol}...")
-                try:
-                    self.display_options_analysis(self.current_symbol)
-                    print("Options display refreshed successfully!")
-                except Exception as refresh_error:
-                    print(f"Error refreshing options: {refresh_error}")
-                    import traceback
-                    traceback.print_exc()
-            else:
-                print(f"Skipping options refresh - conditions not met")
-            
-            # Re-enable button
-            self.update_button.disabled = False
-            self.update_button.text = "Update Chart"
-            self.page.update()
-            
-        except Exception as e:
-            self._on_chart_error(f"Chart rendering error: {str(e)}")
-
-    def _on_chart_error(self, error_msg: str) -> None:
-        """Handle chart error."""
-        # Create a temporary snack bar
-        snack_bar = ft.SnackBar(
-            content=ft.Text(error_msg),
-            bgcolor=ft.Colors.RED
-        )
-        self.page.overlay.append(snack_bar)
-        snack_bar.open = True
-        
-        # Re-enable button
-        self.update_button.disabled = False
-        self.update_button.text = "Update Chart"
         self.page.update()
 
     def show_error(self, message: str) -> None:
