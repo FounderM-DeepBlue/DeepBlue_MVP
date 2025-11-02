@@ -142,6 +142,17 @@ class MainAppModule:
             self.loading_view = LoadingView(self.page, logger=self.logger)
             self.results_view = ResultsView(self.page, logger=self.logger)
             self.is_closing = False
+            self.ma_color_map.update({
+                10: "#FF6B6B",
+                20: "#4ECDC4",
+                30: "#45B7D1",
+                50: "#1F77B4",   # bold blue for MA 50
+                72: "#FFEAA7",
+                100: "#DDA0DD",
+                200: "#D62728",  # bold red for MA 200
+                400: "#F7DC6F",
+                420: "#FF9FF3",
+            })
             analysis_app_state = {
                 "page": self.page,
                 "executor_shutdown": lambda: self.executor_shutdown,
