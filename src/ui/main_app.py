@@ -26,7 +26,7 @@ from ..utils.cache import DataCache
 from ..utils.validators import SymbolValidator
 from ..utils.logger import setup_logger
 from .components import ChartBuilder, ChartLegend, StockInfoDisplay, FundamentalCard, OptionsCard
-from .views import InputView
+from .views import InputView, LoadingView
 from .handlers import ChartHandler
 
 
@@ -116,11 +116,14 @@ class StockAnalyzerApp:
             "get_forecast_data": lambda: self.forecast_data,
             "set_last_forecast_key": lambda key: setattr(self, "_last_forecast_key", key),
             "get_last_forecast_key": lambda: getattr(self, "_last_forecast_key", None),
+            "is_closing": lambda: self.is_closing,
         }, self.chart_builder, self.chart_legend)
         self.stock_info_display = StockInfoDisplay(self.page, logger=self.logger)
         self.fundamental_card_component: Optional[FundamentalCard] = None
         self.options_card_component: Optional[OptionsCard] = None
         self.input_view = InputView(self.page, logger=self.logger)
+        self.loading_view = LoadingView(self.page, logger=self.logger)
+        self.is_closing = False
         
         self.setup_page()
         self.setup_ui()
@@ -179,71 +182,13 @@ class StockAnalyzerApp:
         # Clear main column
         self.main_column.controls.clear()
         
-        # Create animated loading text
-        self.loading_text = ft.Text(
-            "🔄 Loading price data...",
-            size=14,
-            color=ft.Colors.BLUE_600,
-            text_align=ft.TextAlign.CENTER
-        )
-        
-        # Create loading screen
-        loading_screen = ft.Container(
-            content=ft.Column([
-                ft.Container(height=100),
-                ft.ProgressRing(
-                    width=50,
-                    height=50,
-                    stroke_width=4,
-                    color=ft.Colors.BLUE_600
-                ),
-                ft.Container(height=20),
-                ft.Text(
-                    f"Analyzing {symbol.upper()}...",
-                    size=24,
-                    weight=ft.FontWeight.BOLD,
-                    color=ft.Colors.BLUE_800,
-                    text_align=ft.TextAlign.CENTER
-                ),
-                ft.Container(height=10),
-                self.loading_text
-            ],
-                horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-                alignment=ft.MainAxisAlignment.CENTER,
-                expand=True
-            ),
-            alignment=ft.alignment.center,
-            expand=True
-        )
-        
+        loading_screen = self.loading_view.create_view(symbol)
+        self.loading_container = loading_screen
         self.main_column.controls.append(loading_screen)
         self.page.update()
         
         # Start animated loading sequence
-        self.start_loading_animation()
-
-    def start_loading_animation(self) -> None:
-        """Start animated loading text sequence."""
-        import threading
-        import time
-        
-        loading_messages = [
-            "🔄 Loading price data...",
-            "📊 Fetching fundamentals...",
-            "📈 Analyzing options chain...",
-            "🔍 Calculating technical indicators...",
-            "📋 Generating analysis report..."
-        ]
-        
-        def animate_loading():
-            for i, message in enumerate(loading_messages):
-                if hasattr(self, 'loading_text') and self.loading_text:
-                    self.loading_text.value = message
-                    self.page.update()
-                time.sleep(1.5)
-        
-        # Run animation in background thread
-        threading.Thread(target=animate_loading, daemon=True).start()
+        self.loading_view.start_animation()
 
     def analyze_stock(self, e=None) -> None:
         """Main function to analyze the entered stock symbol (async)."""
@@ -281,6 +226,7 @@ class StockAnalyzerApp:
         """Cleanup resources when application closes."""
         try:
             print("Starting cleanup process...")
+            self.is_closing = True
             
             # Stop any running threads or background tasks
             if hasattr(self, 'executor') and self.executor:

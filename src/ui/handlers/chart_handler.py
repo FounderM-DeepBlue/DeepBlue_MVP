@@ -50,6 +50,12 @@ class ChartHandler:
         if page is not None:
             page.update()
 
+        if bool(self._resolve("is_closing", False)):
+            if update_button is not None:
+                update_button.disabled = False
+                update_button.text = "Update Chart"
+            return
+
         executor_shutdown = bool(self._resolve("executor_shutdown", False))
         if not executor_shutdown:
             executor = self._resolve("executor")
@@ -122,14 +128,26 @@ class ChartHandler:
                 set_current_df(df_ind)
 
             page = self._resolve("page")
-            if page is not None:
-                page.run_thread(lambda: self._on_chart_success(df_ind, period))
+            if page is not None and not bool(self._resolve("is_closing", False)):
+                try:
+                    page.run_thread(lambda: self._on_chart_success(df_ind, period))
+                except RuntimeError as exc:
+                    logger = self._resolve("logger")
+                    if logger:
+                        logger.warning("Unable to schedule chart success callback: %s", exc)
 
         except Exception as exc:  # pragma: no cover - UI callback
             error_msg = str(exc)
             page = self._resolve("page")
-            if page is not None:
-                page.run_thread(lambda: self._on_chart_error(error_msg))
+            if page is not None and not bool(self._resolve("is_closing", False)):
+                try:
+                    page.run_thread(lambda: self._on_chart_error(error_msg))
+                except RuntimeError as runner_exc:  # pragma: no cover - shutdown edge
+                    logger = self._resolve("logger")
+                    if logger:
+                        logger.warning(
+                            "Unable to schedule chart error callback: %s", runner_exc
+                        )
             else:
                 self._on_chart_error(error_msg)
 
