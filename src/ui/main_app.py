@@ -3,31 +3,47 @@ Main application class for the Stock Analysis Application
 """
 
 import flet as ft
-import threading
-import time
-import re
 import pandas as pd
 from typing import Dict, List, Optional, Any
 from concurrent.futures import ThreadPoolExecutor
-import signal
-import sys
-import atexit
+import asyncio
+import logging
+from asyncio import base_events
 
 from ..config.constants import OPTIONS_TABLE_HEIGHT, OPTIONS_TABLE_WIDTH
-from ..config.dependencies import YFINANCE_AVAILABLE, PLOTLY_AVAILABLE
-from ..data.yahoo_client import YahooClient
-from ..data.fundamental_analysis import (
-    fundamental_score, fetch_company_data, 
-    compute_positive_quarterly_revenue_growth, get_upcoming_earnings_call
-)
-from ..data.options_analysis import evaluate_options
-from ..data.technical_analysis import calculate_indicators, get_early_entry_price, get_mid_entry_price, get_deep_entry_price, calculate_price_forecast
 from ..utils.cache import DataCache
-from ..utils.validators import SymbolValidator
 from ..utils.logger import setup_logger
 from .components import ChartBuilder, ChartLegend, StockInfoDisplay, FundamentalCard, OptionsCard
 from .views import InputView, LoadingView, ResultsView
-from .handlers import ChartHandler
+from .handlers import ChartHandler, AnalysisHandler
+
+
+def _safe_run_in_executor(self, executor, func, *args):
+    original = getattr(self.__class__, "_original_run_in_executor", None)
+    if original is None:
+        original = asyncio.BaseEventLoop.__dict__["run_in_executor"]
+    try:
+        return original(self, executor, func, *args)
+    except RuntimeError as exc:
+        if "cannot schedule new futures after shutdown" in str(exc):
+            fut = self.create_future()
+            if not fut.done():
+                fut.set_result(None)
+            return fut
+        raise
+
+
+if not hasattr(asyncio.BaseEventLoop, "_original_run_in_executor"):
+    asyncio.BaseEventLoop._original_run_in_executor = asyncio.BaseEventLoop.run_in_executor
+    asyncio.BaseEventLoop.run_in_executor = _safe_run_in_executor
+
+
+class _IgnoreShutdownError(logging.Filter):
+    def filter(self, record: logging.LogRecord) -> bool:
+        return "cannot schedule new futures after shutdown" not in record.getMessage()
+
+
+base_events.logger.addFilter(_IgnoreShutdownError())
 
 
 class StockAnalyzerApp:
@@ -125,6 +141,30 @@ class StockAnalyzerApp:
         self.loading_view = LoadingView(self.page, logger=self.logger)
         self.results_view = ResultsView(self.page, logger=self.logger)
         self.is_closing = False
+        analysis_app_state = {
+            "page": self.page,
+            "executor_shutdown": lambda: self.executor_shutdown,
+            "show_error": self.show_error,
+            "show_loading": self.show_loading_screen,
+            "show_results": self.show_results_screen,
+            "display_stock_info": self.display_stock_info,
+            "display_fundamental_analysis": self.display_fundamental_analysis,
+            "display_options_analysis": self.display_options_analysis,
+            "set_current_symbol": lambda value: setattr(self, "current_symbol", value),
+            "reset_forecast_state": self.reset_forecast_state,
+            "set_fundamental_data": lambda value: setattr(self, "fundamental_data", value),
+            "set_fundamental_score": lambda value: setattr(self, "fundamental_score", value),
+            "set_positive_growth": lambda value: setattr(self, "positive_growth_percent", value),
+            "set_earnings_date": lambda value: setattr(self, "earnings_date", value),
+            "set_options_data": lambda value: setattr(self, "options_data", value),
+            "is_closing": lambda: self.is_closing,
+        }
+        self.analysis_handler = AnalysisHandler(
+            analysis_app_state,
+            self.executor,
+            self.chart_handler,
+            logger=self.logger,
+        )
         
         self.setup_page()
         self.setup_ui()
@@ -146,6 +186,12 @@ class StockAnalyzerApp:
         self.page.theme = ft.Theme(
             font_family="Segoe UI"
         )
+
+        try:
+            loop = asyncio.get_event_loop()
+            loop.set_exception_handler(self._asyncio_exception_handler)
+        except RuntimeError:
+            pass
 
     def setup_ui(self) -> None:
         """Setup the main user interface."""
@@ -191,37 +237,24 @@ class StockAnalyzerApp:
         # Start animated loading sequence
         self.loading_view.start_animation()
 
+    def reset_forecast_state(self) -> None:
+        """Reset cached forecast data when a new symbol is analyzed."""
+        self.forecast_data = None
+        self._last_forecast_key = None
+        self._initial_chart_loaded = False
+
     def analyze_stock(self, e=None) -> None:
-        """Main function to analyze the entered stock symbol (async)."""
-        if self.symbol_field:
-            symbol = self.symbol_field.value.strip().upper()
-            
-            if not symbol:
-                self.show_error("Please enter a stock symbol")
-                return
-            
-            # Use SymbolValidator for validation
-            is_valid, error_msg = SymbolValidator.validate_symbol(symbol)
-            if not is_valid:
-                self.logger.warning(f"Invalid symbol entered: {symbol} - {error_msg}")
-                self.show_error(error_msg or "Invalid symbol format")
-                return
-            
-            self.logger.info(f"Starting analysis for symbol: {symbol}")
-        
-        # Show loading screen
-        self.show_loading_screen(symbol)
-        
-        # Start async analysis
-        if not self.executor_shutdown:
-            try:
-                self.executor.submit(self._analyze_stock_async, symbol)
-            except RuntimeError:
-                # Executor might be shut down, run synchronously as fallback
-                self._analyze_stock_async(symbol)
-        else:
-            # Executor is shut down, run synchronously
-            self._analyze_stock_async(symbol)
+        """Delegate symbol analysis to the AnalysisHandler."""
+        symbol = ""
+        if e is not None:
+            control = getattr(e, "control", None)
+            if control is not None and getattr(control, "value", None):
+                symbol = control.value
+
+        if not symbol and self.symbol_field:
+            symbol = self.symbol_field.value or ""
+
+        self.analysis_handler.analyze(symbol)
 
     def cleanup(self) -> None:
         """Cleanup resources when application closes."""
@@ -260,7 +293,6 @@ class StockAnalyzerApp:
             self.chart_image = None
             self.fundamental_data = None
             self.options_data = None
-            self.executor_shutdown = False  # Reset flag for potential restart
             
             print("Application state reset.")
             print("Cleanup completed successfully.")
@@ -268,134 +300,6 @@ class StockAnalyzerApp:
         except Exception as e:
             print(f"Error during cleanup: {e}")
             # Don't re-raise the exception to avoid crash during shutdown
-
-    def _analyze_stock_async(self, symbol: str) -> None:
-        """Asynchronous stock analysis including both technical and fundamental analysis."""
-        try:
-            # Check if yfinance is available
-            if not YFINANCE_AVAILABLE:
-                raise ImportError("yfinance is not available. Please install it with: pip install yfinance")
-            
-            # Validate symbol by trying to get stock info
-            stock = YahooClient(symbol)
-            
-            # Test if we can get price data
-            test_data = stock.history(period="5d")
-            if test_data.empty:
-                raise Exception(f"No price data found for symbol: {symbol}")
-            
-            # Fetch fundamental analysis data
-            self.fundamental_data = fetch_company_data(symbol)
-            
-            if 'error' in self.fundamental_data:
-                raise Exception(f"Error fetching fundamental data: {self.fundamental_data['error']}")
-            
-            # Get positive growth percentage
-            self.positive_growth_percent = compute_positive_quarterly_revenue_growth(symbol)
-            
-            # Get earnings date
-            self.earnings_date = get_upcoming_earnings_call(symbol)
-            
-            # Calculate fundamental score
-            self.fundamental_score = fundamental_score(
-                symbol,
-                self.fundamental_data.get('current_price', 0),
-                self.fundamental_data.get('high_52', 0),
-                self.fundamental_data.get('profit_margin'),
-                self.fundamental_data.get('operating_margin'),
-                self.fundamental_data.get('revenue_growth'),
-                self.positive_growth_percent,
-                self.fundamental_data.get('revenue_to_debt'),
-                self.fundamental_data.get('ocf_to_debt'),
-                self.earnings_date  # Add earnings date parameter
-            )
-            
-            # Fetch options data if we have price data
-            if self.fundamental_data and self.fundamental_data.get('current_price') and self.fundamental_data.get('high_52'):
-                self.options_data = evaluate_options(
-                    symbol, 
-                    self.fundamental_data['current_price'], 
-                    self.fundamental_data.get('high_52')
-                )
-            else:
-                self.options_data = None
-                
-            # Update UI in main thread
-            self.page.run_thread(lambda: self._on_analysis_success(symbol, stock))
-            
-        except ImportError as e:
-            print(f"Critical error: Missing required dependency: {e}")
-            self.fundamental_data = {'error': f'Missing dependency: {e}'}
-            self.social_sentiment = None
-            self.positive_growth_percent = None
-            self.earnings_date = None
-            self.fundamental_score = None
-            self.options_data = None
-        except ConnectionError as e:
-            print(f"Network error: Could not fetch data: {e}")
-            self.fundamental_data = {'error': f'Network error: {e}'}
-            self.social_sentiment = None
-            self.positive_growth_percent = None
-            self.earnings_date = None
-            self.fundamental_score = None
-            self.options_data = None
-        except Exception as e:
-            print(f"Warning: Could not fetch fundamental data: {e}")
-            self.fundamental_data = {'error': f'Data fetch error: {e}'}
-            self.social_sentiment = None
-            self.positive_growth_percent = None
-            self.earnings_date = None
-            self.fundamental_score = None
-            self.options_data = None
-
-    def _on_analysis_success(self, symbol: str, stock) -> None:
-        """Handle successful analysis."""
-        try:
-            self.current_symbol = symbol
-            
-            # Clear cached forecast data for new stock
-            self.forecast_data = None
-            self._last_forecast_key = None  # Clear forecast cache key
-            self._initial_chart_loaded = False  # Reset flag for new stock
-            
-            # Show results screen first
-            self.show_results_screen(symbol)
-            
-            # Then populate with data - each in try-catch so one failure doesn't break others
-            try:
-                self.display_stock_info(symbol, stock)
-            except Exception as e:
-                print(f"Error displaying stock info: {e}")
-                import traceback
-                traceback.print_exc()
-            
-            try:
-                self.display_fundamental_analysis(symbol)
-            except Exception as e:
-                print(f"Error displaying fundamental analysis: {e}")
-                import traceback
-                traceback.print_exc()
-            
-            # Display options first (will show "Calculating..." for forecast)
-            try:
-                self.display_options_analysis(symbol)
-            except Exception as e:
-                print(f"Error displaying options analysis: {e}")
-                import traceback
-                traceback.print_exc()
-            
-            # UPDATE CHART - This calculates the forecast asynchronously
-            # When chart completes, it will refresh the options display with forecast
-            try:
-                self.chart_handler.update_chart()
-            except Exception as e:
-                print(f"Error updating chart: {e}")
-                import traceback
-                traceback.print_exc()
-        except Exception as e:
-            print(f"Fatal error in _on_analysis_success: {e}")
-            import traceback
-            traceback.print_exc()
 
     def show_results_screen(self, symbol: str) -> None:
         """Show the complete analysis results screen."""
@@ -408,7 +312,6 @@ class StockAnalyzerApp:
             symbol,
             on_back=lambda e: self.show_input_screen(),
             on_update_chart=self.chart_handler.update_chart,
-            chart_handler_update=self.chart_handler.update_chart,
         )
 
         # Bind controls created in the view back to the app
@@ -417,9 +320,8 @@ class StockAnalyzerApp:
         self.ma_checkboxes = self.results_view.ma_checkboxes
         self.update_button = self.results_view.update_button
 
-        # Analysis and chart placeholders (cards inside view)
-        self.analysis_card = results_container.content.controls[4]
-        self.chart_card = results_container.content.controls[6]
+        self.analysis_card = self.results_view.analysis_card
+        self.chart_card = self.results_view.chart_card
 
         self.main_column.controls.append(results_container)
         self.page.update()
@@ -490,6 +392,12 @@ class StockAnalyzerApp:
         self.page.overlay.append(snack_bar)
         snack_bar.open = True
         self.page.update()
+
+    def _asyncio_exception_handler(self, loop, context):
+        exception = context.get("exception")
+        if isinstance(exception, RuntimeError) and "cannot schedule new futures after shutdown" in str(exception):
+            return
+        loop.default_exception_handler(context)
 
     def refresh_options_with_forecast(self, ticker: str) -> None:
         """Refresh the options display with updated forecast data."""

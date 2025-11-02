@@ -17,13 +17,14 @@ class ResultsView:
         self.timeframe_dropdown: Optional[ft.Dropdown] = None
         self.ma_checkboxes: Dict[int, ft.Checkbox] = {}
         self.update_button: Optional[ft.ElevatedButton] = None
+        self.analysis_card: Optional[ft.Card] = None
+        self.chart_card: Optional[ft.Card] = None
 
     def create_view(
         self,
         symbol: str,
         on_back: ft.ControlEventHandler,
         on_update_chart: ft.ControlEventHandler,
-        chart_handler_update: ft.ControlEventHandler,
     ) -> ft.Container:
         """Create the results screen container."""
 
@@ -139,7 +140,7 @@ class ResultsView:
         )
 
     def _build_analysis_card(self) -> ft.Card:
-        return ft.Card(
+        self.analysis_card = ft.Card(
             content=ft.Container(
                 content=ft.Column(
                     [
@@ -155,9 +156,10 @@ class ResultsView:
                 padding=20,
             )
         )
+        return self.analysis_card
 
     def _build_chart_card(self) -> ft.Card:
-        return ft.Card(
+        self.chart_card = ft.Card(
             content=ft.Container(
                 content=ft.Column(
                     [
@@ -180,4 +182,5 @@ class ResultsView:
             ),
             expand=True,
         )
+        return self.chart_card
 

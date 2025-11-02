@@ -54,10 +54,19 @@ class ChartHandler:
             if update_button is not None:
                 update_button.disabled = False
                 update_button.text = "Update Chart"
+            if page is not None:
+                page.update()
             return
 
         executor_shutdown = bool(self._resolve("executor_shutdown", False))
-        if not executor_shutdown:
+        if executor_shutdown:
+            if update_button is not None:
+                update_button.disabled = False
+                update_button.text = "Update Chart"
+            if page is not None:
+                page.update()
+            return
+        else:
             executor = self._resolve("executor")
             if executor is not None:
                 try:
