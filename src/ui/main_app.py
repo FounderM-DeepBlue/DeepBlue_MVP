@@ -21,7 +21,7 @@ from ..data.fundamental_analysis import (
     compute_positive_quarterly_revenue_growth, get_upcoming_earnings_call
 )
 from ..data.options_analysis import evaluate_options
-from ..data.technical_analysis import calculate_indicators, get_base_price, calculate_price_forecast
+from ..data.technical_analysis import calculate_indicators, get_early_entry_price, get_mid_entry_price, get_deep_entry_price, calculate_price_forecast
 from ..utils.cache import DataCache
 from ..utils.validators import SymbolValidator, DataValidator
 from ..utils.logger import setup_logger
@@ -847,6 +847,9 @@ P/E Ratio: {info.get('trailingPE', 0):.4f}
             
             print(f"Display options - forecast_data: {forecast_data}")
             
+            # Import pandas for NaN checks
+            import pandas as pd
+            
             # Check if we have valid forecast data
             has_valid_forecast = False
             if forecast_data:
@@ -862,6 +865,21 @@ P/E Ratio: {info.get('trailingPE', 0):.4f}
                 confidence = float(forecast_data.get('confidence', 0))
                 trend_slope = float(forecast_data.get('trend_slope', 0))
                 price_change_pct = float(forecast_data.get('price_change_pct', 0))
+                bias = forecast_data.get('bias')
+                if not bias:
+                    bias = "Bullish" if predicted_price > current_price else "Bearish" if predicted_price < current_price else "Neutral"
+
+                bias_colors = {
+                    "Bullish": ft.Colors.GREEN_600,
+                    "Bearish": ft.Colors.RED_600,
+                    "Neutral": ft.Colors.GREY_600
+                }
+                bias_color = bias_colors.get(bias, ft.Colors.GREY_600)
+                if pd.isna(predicted_price) and trend_slope != 0:
+                    bias = "Bullish" if trend_slope > 0 else "Bearish"
+                    bias_color = bias_colors[bias]
+                mid_entry_ratio = forecast_data.get('mid_entry_ratio')
+                deep_entry_ratio = forecast_data.get('deep_entry_ratio')
                 
                 # Compact single row with all forecast metrics
                 forecast_details = ft.Row([
@@ -880,9 +898,23 @@ P/E Ratio: {info.get('trailingPE', 0):.4f}
                     ft.Text(f"{confidence:.0f}%", size=14, weight=ft.FontWeight.BOLD, color=ft.Colors.BLUE_700),
                     ft.Container(width=8),
                     ft.Text("📊", size=11),
-                    ft.Text("Bullish" if trend_slope > 0 else "Bearish" if trend_slope < 0 else "Neutral",
-                           size=14, weight=ft.FontWeight.BOLD, 
-                           color=ft.Colors.GREEN_600 if trend_slope > 0 else ft.Colors.RED_600 if trend_slope < 0 else ft.Colors.GREY_600)
+                    ft.Text(bias,
+                           size=14, weight=ft.FontWeight.BOLD,
+                           color=bias_color),
+                    ft.Container(width=8),
+                    ft.Text("Mid Entry:", size=11, color=ft.Colors.GREY_600),
+                    ft.Text(
+                        f"{mid_entry_ratio:.2f}x" if mid_entry_ratio is not None and not pd.isna(mid_entry_ratio) else "N/A",
+                        size=12,
+                        color=ft.Colors.BLUE_700
+                    ),
+                    ft.Container(width=8),
+                    ft.Text("Deep Entry:", size=11, color=ft.Colors.GREY_600),
+                    ft.Text(
+                        f"{deep_entry_ratio:.2f}x" if deep_entry_ratio is not None and not pd.isna(deep_entry_ratio) else "N/A",
+                        size=12,
+                        color=ft.Colors.PURPLE_700
+                    )
                 ], spacing=3, alignment=ft.MainAxisAlignment.START, tight=True)
                 options_content.append(forecast_details)
             else:
@@ -1028,7 +1060,7 @@ P/E Ratio: {info.get('trailingPE', 0):.4f}
             # Get timeframe
             from ..config.dependencies import YFINANCE_AVAILABLE
             from ..data.yahoo_client import YahooClient
-            from ..data.technical_analysis import calculate_indicators, get_base_price
+            from ..data.technical_analysis import calculate_indicators, get_early_entry_price, get_mid_entry_price, get_deep_entry_price
             from ..utils.cache import DataCache
             import yfinance as yf
             from ..utils.exceptions import StockDataError
@@ -1082,15 +1114,16 @@ P/E Ratio: {info.get('trailingPE', 0):.4f}
         try:
             # Check if Plotly is available
             from ..config.dependencies import PLOTLY_AVAILABLE
-            from ..data.technical_analysis import get_base_price, calculate_price_forecast
+            from ..data.technical_analysis import get_early_entry_price, get_mid_entry_price, get_deep_entry_price, calculate_price_forecast
             import numpy as np
             
             if not PLOTLY_AVAILABLE:
                 raise ImportError("Plotly not available. Please install with: pip install plotly")
             
-            # Calculate base price and levels
-            base_price = get_base_price(df_ind)
-            below_5p = round(base_price * 0.95, 2) if not np.isnan(base_price) else None
+            # Calculate Early Entry price and levels
+            early_entry_price = get_early_entry_price(df_ind)
+            # early_entry_buffer calculation kept for potential future use
+            # early_entry_buffer = round(early_entry_price * 0.95, 2) if not np.isnan(early_entry_price) else None
             
             # Get last values for legend
             last_support = df_ind["Support"].iloc[-1] if "Support" in df_ind and not df_ind.empty else np.nan
@@ -1141,7 +1174,7 @@ P/E Ratio: {info.get('trailingPE', 0):.4f}
             
             # Create legend box and display chart with legend
             print("Creating legend box...")
-            legend_box = self.create_legend_box(df_ind, base_price)
+            legend_box = self.create_legend_box(df_ind, early_entry_price)
             print("Legend box created!")
             
             print("Creating chart and legend row...")
@@ -1171,7 +1204,7 @@ P/E Ratio: {info.get('trailingPE', 0):.4f}
             # Show analysis summary
             print("Showing analysis summary...")
             try:
-                self.show_analysis_summary(df_ind, current_price, last_rsi, base_price)
+                self.show_analysis_summary(df_ind, current_price, last_rsi, early_entry_price)
                 print("Analysis summary shown!")
             except Exception as summary_error:
                 print(f"ERROR in show_analysis_summary: {summary_error}")
@@ -1233,7 +1266,7 @@ P/E Ratio: {info.get('trailingPE', 0):.4f}
             print(f"Forecast data available: {self.forecast_data is not None}")
             self.display_options_analysis(ticker)
 
-    def create_legend_box(self, df_ind, base_price: float) -> ft.Container:
+    def create_legend_box(self, df_ind, early_entry_price: float) -> ft.Container:
         """Create a separate legend box for the chart with price values."""
         import numpy as np
         
@@ -1285,24 +1318,39 @@ P/E Ratio: {info.get('trailingPE', 0):.4f}
                 ], spacing=8)
             )
         
-        # Add base price lines with values
-        if not np.isnan(base_price):
+        # Add Early Entry marker with values
+        if not np.isnan(early_entry_price):
             legend_items.append(
                 ft.Row([
                     ft.Container(width=20, height=2, bgcolor="orange"),
-                    ft.Text(f"Base Price: ${base_price:.2f}", size=11)
+                    ft.Text(f"Early Entry: ${early_entry_price:.2f}", size=11)
                 ], spacing=8)
             )
-            
-            below_5p = round(base_price * 0.95, 2)
+            # early_entry_buffer calculation kept for potential future use
+            # early_entry_buffer = round(early_entry_price * 0.95, 2)
+        
+        # Add Mid Entry marker with values
+        from ..data.technical_analysis import get_mid_entry_price, get_deep_entry_price
+        mid_entry_price = get_mid_entry_price(df_ind)
+        if not np.isnan(mid_entry_price):
             legend_items.append(
                 ft.Row([
-                    ft.Container(width=20, height=2, bgcolor="purple"),
-                    ft.Text(f"5% Below Base: ${below_5p:.2f}", size=11)
+                    ft.Container(width=20, height=2, bgcolor="blue"),
+                    ft.Text(f"Mid Entry: ${mid_entry_price:.2f}", size=11)
                 ], spacing=8)
             )
         
-        if not np.isnan(base_price):
+        # Add Deep Entry marker with values
+        deep_entry_price = get_deep_entry_price(df_ind)
+        if not np.isnan(deep_entry_price):
+            legend_items.append(
+                ft.Row([
+                    ft.Container(width=20, height=2, bgcolor="teal"),
+                    ft.Text(f"Deep Entry: ${deep_entry_price:.2f}", size=11)
+                ], spacing=8)
+            )
+        
+        if not np.isnan(early_entry_price):
             legend_items.append(ft.Divider(height=1))
         
         # Add volume legend
@@ -1342,7 +1390,7 @@ P/E Ratio: {info.get('trailingPE', 0):.4f}
         import base64
         import time
         import os
-        from ..data.technical_analysis import get_base_price
+        from ..data.technical_analysis import get_early_entry_price, get_mid_entry_price, get_deep_entry_price
         
         # Configure kaleido to find Chrome if not already set
         if 'KALEIDO_BROWSER' not in os.environ:
@@ -1372,9 +1420,10 @@ P/E Ratio: {info.get('trailingPE', 0):.4f}
             current_time - self.chart_cache_timestamp[cache_key] < self.chart_cache_ttl):
             return self.chart_cache[cache_key]
         
-        # Calculate base price and levels
-        base_price = get_base_price(df_ind)
-        below_5p = round(base_price * 0.95, 2) if not np.isnan(base_price) else None
+        # Calculate Early Entry price and levels
+        early_entry_price = get_early_entry_price(df_ind)
+        # early_entry_buffer calculation kept for potential future use
+        # early_entry_buffer = round(early_entry_price * 0.95, 2) if not np.isnan(early_entry_price) else None
         
         # Get last values
         last_support = df_ind["Support"].iloc[-1] if "Support" in df_ind and not df_ind.empty else np.nan
@@ -1475,32 +1524,53 @@ P/E Ratio: {info.get('trailingPE', 0):.4f}
                 row=1, col=1
             )
         
-        # Add base price line with hover info
-        if not np.isnan(base_price):
+        # Add Early Entry line with hover info
+        if not np.isnan(early_entry_price):
             fig.add_trace(
                 go.Scatter(
                     x=df_ind.index,
-                    y=[base_price] * len(df_ind),
+                    y=[early_entry_price] * len(df_ind),
                     mode='lines',
-                    name=f"Base Price: ${base_price:.2f}",
+                    name=f"Early Entry: ${early_entry_price:.2f}",
                     line=dict(color="orange", dash="dash", width=1.5),
                     showlegend=True,
-                    hovertemplate="<b>%{x}</b><br>Base Price: $%{y:.2f}<br><extra></extra>"
+                    hovertemplate="<b>%{x}</b><br>Early Entry: $%{y:.2f}<br><extra></extra>"
                 ),
                 row=1, col=1
             )
         
-        # Add 5% below base price line with hover info
-        if below_5p:
+        # 5% below Early Entry line removed - calculation kept for potential future use
+        # if early_entry_buffer is not None:
+        #     fig.add_trace(...)
+        
+        # Add Mid Entry line with hover info
+        mid_entry_price = get_mid_entry_price(df_ind)
+        if not np.isnan(mid_entry_price):
             fig.add_trace(
                 go.Scatter(
                     x=df_ind.index,
-                    y=[below_5p] * len(df_ind),
+                    y=[mid_entry_price] * len(df_ind),
                     mode='lines',
-                    name=f"5% Below Base: ${below_5p:.2f}",
-                    line=dict(color="purple", dash="dash", width=1.5),
+                    name=f"Mid Entry: ${mid_entry_price:.2f}",
+                    line=dict(color="blue", dash="dash", width=1.5),
                     showlegend=True,
-                    hovertemplate="<b>%{x}</b><br>5% Below Base: $%{y:.2f}<br><extra></extra>"
+                    hovertemplate="<b>%{x}</b><br>Mid Entry: $%{y:.2f}<br><extra></extra>"
+                ),
+                row=1, col=1
+            )
+        
+        # Add Deep Entry line with hover info
+        deep_entry_price = get_deep_entry_price(df_ind)
+        if not np.isnan(deep_entry_price):
+            fig.add_trace(
+                go.Scatter(
+                    x=df_ind.index,
+                    y=[deep_entry_price] * len(df_ind),
+                    mode='lines',
+                    name=f"Deep Entry: ${deep_entry_price:.2f}",
+                    line=dict(color="teal", dash="dash", width=1.5),
+                    showlegend=True,
+                    hovertemplate="<b>%{x}</b><br>Deep Entry: $%{y:.2f}<br><extra></extra>"
                 ),
                 row=1, col=1
             )
@@ -1559,7 +1629,7 @@ P/E Ratio: {info.get('trailingPE', 0):.4f}
         
         return chart_image
 
-    def show_analysis_summary(self, df_ind, current_price: float, rsi: float, base_price: float) -> None:
+    def show_analysis_summary(self, df_ind, current_price: float, rsi: float, early_entry_price: float) -> None:
         """Show a summary of the technical and fundamental analysis."""
         import numpy as np
         
@@ -1576,11 +1646,23 @@ P/E Ratio: {info.get('trailingPE', 0):.4f}
             else:
                 summary += f"RSI: {rsi:.1f} (Neutral)\n"
                 
-        if not np.isnan(base_price):
-            if current_price <= base_price:
-                summary += f"Base Price: ${base_price:.2f} (Below Base - Potential Buy ✅)\n"
+        if not np.isnan(early_entry_price):
+            if current_price <= early_entry_price:
+                summary += f"Early Entry: ${early_entry_price:.2f} (Below Early Entry - Potential Buy ✅)\n"
             else:
-                summary += f"Base Price: ${base_price:.2f} (Above Base)\n"
+                summary += f"Early Entry: ${early_entry_price:.2f} (Above Early Entry)\n"
+
+        if self.forecast_data:
+            bias = self.forecast_data.get("bias")
+            if bias:
+                summary += f"Forecast Bias: {bias}\n"
+
+            mid_ratio = self.forecast_data.get("mid_entry_ratio")
+            deep_ratio = self.forecast_data.get("deep_entry_ratio")
+            if mid_ratio is not None and not np.isnan(mid_ratio):
+                summary += f"Mid Entry Ratio (vs. MA50): {mid_ratio:.2f}x\n"
+            if deep_ratio is not None and not np.isnan(deep_ratio):
+                summary += f"Deep Entry Ratio (vs. MA200): {deep_ratio:.2f}x\n"
                 
         # Fundamental Analysis
         if self.fundamental_score:

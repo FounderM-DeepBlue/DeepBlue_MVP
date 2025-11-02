@@ -2,6 +2,13 @@
 
 All notable changes to the Stock and Crypto Automated Analysis Tool will be documented in this file.
 
+## [Unreleased]
+
+### Changed
+- Renamed the technical "Base Price" concept to "Early Entry" across logic and UI.
+- Exposed mid-entry (MA50) and deep-entry (MA200) ratios in forecast data for richer reversion context.
+- Forecast display now uses explicit "bias" field (Bullish/Bearish/Neutral) derived from predicted_price vs current_price comparison.
+
 ## [2.0.0] - 2024-12-19
 
 ### Added

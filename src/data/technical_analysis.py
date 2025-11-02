@@ -55,15 +55,15 @@ def calculate_indicators(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
-def get_base_price(df: pd.DataFrame) -> float:
+def get_early_entry_price(df: pd.DataFrame) -> float:
     """
-    Calculate base price using support levels and RSI oversold conditions.
+    Calculate the Early Entry price using support levels and RSI oversold conditions.
     
     Args:
         df: DataFrame with indicator data
         
     Returns:
-        Calculated base price or NaN if calculation fails
+        Calculated Early Entry price or NaN if calculation fails
     """
     if df.empty or len(df) < 20:
         return np.nan
@@ -73,6 +73,90 @@ def get_base_price(df: pd.DataFrame) -> float:
         
         # Get support levels
         avg_support = recent["Support"].mean() if "Support" in recent else np.nan
+        min_low = recent["Low"].min()
+        
+        # RSI-based entry point
+        rsi_buy = np.nan
+        if "RSI" in recent:
+            oversold = recent[recent["RSI"] < 30]
+            if not oversold.empty:
+                rsi_buy = oversold["Close"].min()
+
+        # Combine all possibilities
+        possibilities = [p for p in [avg_support, min_low, rsi_buy] 
+                        if not np.isnan(p)]
+        
+        if not possibilities:
+            return np.nan
+            
+        return round(float(np.mean(possibilities)), 2)
+        
+    except Exception:
+        return np.nan
+
+
+def get_mid_entry_price(df: pd.DataFrame) -> float:
+    """
+    Calculate the Mid Entry price using support levels and RSI oversold conditions
+    over a 50-day period (aligned with MA50).
+    
+    Args:
+        df: DataFrame with indicator data
+        
+    Returns:
+        Calculated Mid Entry price or NaN if calculation fails
+    """
+    if df.empty or len(df) < 50:
+        return np.nan
+
+    try:
+        recent = df.tail(50)
+        
+        # Get support levels (50-day rolling min low)
+        support_50d = recent["Low"].rolling(window=50, min_periods=1).min()
+        avg_support = support_50d.mean() if not support_50d.empty and support_50d.notna().any() else np.nan
+        min_low = recent["Low"].min()
+        
+        # RSI-based entry point
+        rsi_buy = np.nan
+        if "RSI" in recent:
+            oversold = recent[recent["RSI"] < 30]
+            if not oversold.empty:
+                rsi_buy = oversold["Close"].min()
+
+        # Combine all possibilities
+        possibilities = [p for p in [avg_support, min_low, rsi_buy] 
+                        if not np.isnan(p)]
+        
+        if not possibilities:
+            return np.nan
+            
+        return round(float(np.mean(possibilities)), 2)
+        
+    except Exception:
+        return np.nan
+
+
+def get_deep_entry_price(df: pd.DataFrame) -> float:
+    """
+    Calculate the Deep Entry price using support levels and RSI oversold conditions
+    over a 200-day period (aligned with MA200).
+    
+    Args:
+        df: DataFrame with indicator data
+        
+    Returns:
+        Calculated Deep Entry price or NaN if calculation fails
+    """
+    if df.empty or len(df) < 200:
+        return np.nan
+
+    try:
+        recent = df.tail(200)
+        
+        # Get support levels (200-day rolling min low)
+        support_200d = recent["Low"].rolling(window=200, min_periods=1).min()
+        avg_support = support_200d.mean() if not support_200d.empty and support_200d.notna().any() else np.nan
         min_low = recent["Low"].min()
         
         # RSI-based entry point
@@ -149,12 +233,33 @@ def calculate_price_forecast(df_ind: pd.DataFrame) -> Dict[str, float]:
         
         # Calculate price to MA72 ratio
         price_to_ma_ratio = current_price / current_ma72 if current_ma72 > 0 else 1.0
+
+        # Calculate additional entry ratios
+        mid_entry_ratio = np.nan
+        if "MA50" in df_ind.columns:
+            ma50_value = df_ind["MA50"].iloc[-1]
+            if not pd.isna(ma50_value) and ma50_value != 0:
+                mid_entry_ratio = current_price / float(ma50_value)
+
+        deep_entry_ratio = np.nan
+        if "MA200" in df_ind.columns:
+            ma200_value = df_ind["MA200"].iloc[-1]
+            if not pd.isna(ma200_value) and ma200_value != 0:
+                deep_entry_ratio = current_price / float(ma200_value)
         
         # Project 252 trading days (1 year) into the future for MA72
         predicted_ma72 = slope * (len(x) + 252) + intercept
         
         # Apply the ratio to get predicted price
         predicted_price = predicted_ma72 * price_to_ma_ratio
+
+        # Determine directional bias
+        bias = "Neutral"
+        if not np.isnan(predicted_price):
+            if predicted_price > current_price:
+                bias = "Bullish"
+            elif predicted_price < current_price:
+                bias = "Bearish"
         
         # Calculate confidence based on R-squared
         confidence = min(95.0, max(10.0, r_squared * 100))
@@ -165,7 +270,10 @@ def calculate_price_forecast(df_ind: pd.DataFrame) -> Dict[str, float]:
             "trend_slope": float(slope),
             "current_ma72": float(current_ma72),
             "current_price": float(current_price),
-            "price_change_pct": float(((predicted_price - current_price) / current_price) * 100)
+            "price_change_pct": float(((predicted_price - current_price) / current_price) * 100),
+            "mid_entry_ratio": float(mid_entry_ratio),
+            "deep_entry_ratio": float(deep_entry_ratio),
+            "bias": bias
         }
         
     except Exception as e:
