@@ -25,6 +25,7 @@ from ..data.technical_analysis import calculate_indicators, get_early_entry_pric
 from ..utils.cache import DataCache
 from ..utils.validators import SymbolValidator, DataValidator
 from ..utils.logger import setup_logger
+from .components import ChartBuilder
 
 
 class StockAnalyzerApp:
@@ -68,6 +69,7 @@ class StockAnalyzerApp:
         self.symbol_field: Optional[ft.TextField] = None
         self.timeframe_dropdown: Optional[ft.Dropdown] = None
         self.ma_checkboxes: Dict[int, ft.Checkbox] = {}
+        self.ma_color_map: Dict[int, str] = {}
         
         # UI state management
         self.current_view = "input"  # input, loading, results
@@ -77,6 +79,18 @@ class StockAnalyzerApp:
         
         # Validation patterns
         self.symbol_pattern = r'^[A-Za-z0-9\-\.]+$'
+
+        # Component helpers
+        self.chart_builder = ChartBuilder({
+            "logger": self.logger,
+            "current_symbol": lambda: self.current_symbol,
+            "ma_checkboxes": lambda: self.ma_checkboxes,
+            "ma_color_map": lambda: self.ma_color_map,
+            "chart_cache": self.chart_cache,
+            "chart_cache_timestamp": self.chart_cache_timestamp,
+            "chart_cache_ttl": self.chart_cache_ttl,
+            "timeframe_dropdown": lambda: self.timeframe_dropdown,
+        })
         
         self.setup_page()
         self.setup_ui()
@@ -1166,7 +1180,7 @@ P/E Ratio: {info.get('trailingPE', 0):.4f}
             # Create and display Plotly chart
             print("Creating Plotly chart...")
             try:
-                chart_image = self.create_plotly_chart(df_ind)
+                chart_image = self.chart_builder.create_chart(df_ind)
                 print("Chart image created successfully!")
             except Exception as chart_error:
                 print(f"ERROR creating chart: {chart_error}")
@@ -1378,255 +1392,6 @@ P/E Ratio: {info.get('trailingPE', 0):.4f}
             border_radius=8,
             border=ft.border.all(1, ft.Colors.GREY_300)
         )
-
-    def create_plotly_chart(self, df_ind) -> str:
-        """Create a Plotly chart and return base64 encoded image."""
-        import numpy as np
-        import pandas as pd
-        import plotly.graph_objects as go
-        from plotly.subplots import make_subplots
-        import plotly.io as pio
-        import base64
-        import time
-        import os
-        from ..data.technical_analysis import get_early_entry_price, get_mid_entry_price, get_deep_entry_price
-        
-        # Configure kaleido to find Chrome if not already set
-        if 'KALEIDO_BROWSER' not in os.environ:
-            chrome_paths = [
-                r"C:\Program Files\Google\Chrome\Application\chrome.exe",
-                r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
-                r"C:\Program Files\Google\Chrome Beta\Application\chrome.exe",
-                r"C:\Program Files (x86)\Google\Chrome Beta\Application\chrome.exe",
-                os.path.expanduser(r"~\AppData\Local\Google\Chrome\Application\chrome.exe"),
-            ]
-            
-            for chrome_path in chrome_paths:
-                if os.path.exists(chrome_path):
-                    os.environ['KALEIDO_BROWSER'] = chrome_path
-                    self.logger.info(f"Configured kaleido to use Chrome at: {chrome_path}")
-                    break
-        
-        # Create cache key based on symbol, timeframe, and MA settings
-        mav_list = [period for period, checkbox in self.ma_checkboxes.items() if checkbox.value]
-        timeframe = self.timeframe_dropdown.value if self.timeframe_dropdown else "1d"
-        cache_key = f"{self.current_symbol}_{timeframe}_{sorted(mav_list)}"
-        
-        # Check cache first
-        current_time = time.time()
-        if (cache_key in self.chart_cache and 
-            cache_key in self.chart_cache_timestamp and
-            current_time - self.chart_cache_timestamp[cache_key] < self.chart_cache_ttl):
-            return self.chart_cache[cache_key]
-        
-        # Calculate all entry prices once and cap at the end (avoid recomputation)
-        early_entry_price = get_early_entry_price(df_ind)
-        mid_entry_price = get_mid_entry_price(df_ind, early_entry=early_entry_price)
-        deep_entry_price = get_deep_entry_price(df_ind, early_entry=early_entry_price, mid_entry=mid_entry_price)
-        # early_entry_buffer calculation kept for potential future use
-        # early_entry_buffer = round(early_entry_price * 0.95, 2) if not np.isnan(early_entry_price) else None
-        
-        # Get last values
-        last_support = df_ind["Support"].iloc[-1] if "Support" in df_ind and not df_ind.empty else np.nan
-        last_resistance = df_ind["Resistance"].iloc[-1] if "Resistance" in df_ind and not df_ind.empty else np.nan
-        last_rsi = df_ind["RSI"].iloc[-1] if "RSI" in df_ind and not df_ind.empty else np.nan
-        current_price = df_ind["Close"].iloc[-1]
-        
-        # Build moving averages list
-        mav_list = [period for period, checkbox in self.ma_checkboxes.items() if checkbox.value]
-        
-        # Pre-calculate moving averages for better performance
-        ma_data_dict = {}
-        for ma in mav_list:
-            ma_data_dict[ma] = df_ind['Close'].rolling(window=ma, min_periods=1).mean()
-        
-        # Optimized volume color calculation using vectorized operations
-        volume_colors = ['rgba(158,202,225,0.6)']  # Default for first bar
-        if len(df_ind) > 1:
-            price_changes = df_ind['Close'].diff()
-            up_mask = price_changes > 0
-            down_mask = price_changes < 0
-            
-            # Vectorized color assignment
-            volume_colors.extend(['rgba(0,255,0,0.6)' if up else 'rgba(255,0,0,0.6)' 
-                                for up in up_mask.iloc[1:]])
-        
-        # Create subplots with secondary y-axis for volume
-        fig = make_subplots(
-            rows=2, cols=1,
-            shared_xaxes=True,
-            vertical_spacing=0.03,
-            subplot_titles=(f"{self.current_symbol} - ${current_price:.2f} | RSI: {last_rsi:.1f}" if not np.isnan(last_rsi) else f"{self.current_symbol} - ${current_price:.2f}", ""),
-            row_heights=[0.7, 0.3]
-        )
-        
-        # Add candlestick chart with enhanced hover info
-        fig.add_trace(
-            go.Candlestick(
-                x=df_ind.index,
-                open=df_ind['Open'],
-                high=df_ind['High'],
-                low=df_ind['Low'],
-                close=df_ind['Close'],
-                name="Price",
-                showlegend=False
-            ),
-            row=1, col=1
-        )
-        
-        # Add moving averages with hover info showing MA values
-        for ma in mav_list:
-            color = self.ma_color_map[ma]
-            ma_data = ma_data_dict[ma]
-            
-            # Create hover template with MA value
-            hover_template = f"<b>%{{x}}</b><br>{ma}-day MA: $%{{y:.2f}}<br><extra></extra>"
-            
-            fig.add_trace(
-                go.Scatter(
-                    x=df_ind.index,
-                    y=ma_data,
-                    mode='lines',
-                    name=f"{ma}-day MA",
-                    line=dict(color=color, width=2),
-                    showlegend=True,
-                    hovertemplate=hover_template
-                ),
-                row=1, col=1
-            )
-        
-        # Add support line with hover info
-        if "Support" in df_ind and df_ind["Support"].notna().any():
-            fig.add_trace(
-                go.Scatter(
-                    x=df_ind.index,
-                    y=df_ind["Support"],
-                    mode='lines',
-                    name=f"Support (20d): ${last_support:.2f}" if not np.isnan(last_support) else "Support (20d)",
-                    line=dict(color="green", dash="dash", width=1.5),
-                    showlegend=True,
-                    hovertemplate="<b>%{x}</b><br>Support: $%{y:.2f}<br><extra></extra>"
-                ),
-                row=1, col=1
-            )
-        
-        # Add resistance line with hover info
-        if "Resistance" in df_ind and df_ind["Resistance"].notna().any():
-            fig.add_trace(
-                go.Scatter(
-                    x=df_ind.index,
-                    y=df_ind["Resistance"],
-                    mode='lines',
-                    name=f"Resistance (20d): ${last_resistance:.2f}" if not np.isnan(last_resistance) else "Resistance (20d)",
-                    line=dict(color="red", dash="dash", width=1.5),
-                    showlegend=True,
-                    hovertemplate="<b>%{x}</b><br>Resistance: $%{y:.2f}<br><extra></extra>"
-                ),
-                row=1, col=1
-            )
-        
-        # Add Early Entry line with hover info
-        if not np.isnan(early_entry_price):
-            fig.add_trace(
-                go.Scatter(
-                    x=df_ind.index,
-                    y=[early_entry_price] * len(df_ind),
-                    mode='lines',
-                    name=f"Early Entry: ${early_entry_price:.2f}",
-                    line=dict(color="orange", dash="dash", width=1.5),
-                    showlegend=True,
-                    hovertemplate="<b>%{x}</b><br>Early Entry: $%{y:.2f}<br><extra></extra>"
-                ),
-                row=1, col=1
-            )
-        
-        # 5% below Early Entry line removed - calculation kept for potential future use
-        # if early_entry_buffer is not None:
-        #     fig.add_trace(...)
-        
-        # Add Mid Entry line with hover info
-        if not np.isnan(mid_entry_price):
-            fig.add_trace(
-                go.Scatter(
-                    x=df_ind.index,
-                    y=[mid_entry_price] * len(df_ind),
-                    mode='lines',
-                    name=f"Mid Entry: ${mid_entry_price:.2f}",
-                    line=dict(color="blue", dash="dash", width=1.5),
-                    showlegend=True,
-                    hovertemplate="<b>%{x}</b><br>Mid Entry: $%{y:.2f}<br><extra></extra>"
-                ),
-                row=1, col=1
-            )
-        
-        # Add Deep Entry line with hover info
-        if not np.isnan(deep_entry_price):
-            fig.add_trace(
-                go.Scatter(
-                    x=df_ind.index,
-                    y=[deep_entry_price] * len(df_ind),
-                    mode='lines',
-                    name=f"Deep Entry: ${deep_entry_price:.2f}",
-                    line=dict(color="teal", dash="dash", width=1.5),
-                    showlegend=True,
-                    hovertemplate="<b>%{x}</b><br>Deep Entry: $%{y:.2f}<br><extra></extra>"
-                ),
-                row=1, col=1
-            )
-        
-        # Add volume chart with optimized colors
-        fig.add_trace(
-            go.Bar(
-                x=df_ind.index,
-                y=df_ind['Volume'],
-                name="Volume",
-                marker_color=volume_colors,
-                showlegend=False,
-                hovertemplate="<b>%{x}</b><br>Volume: %{y:,.0f}<br><extra></extra>"
-            ),
-            row=2, col=1
-        )
-        
-        # Update layout with larger chart and separate legend
-        fig.update_layout(
-            title=f"{self.current_symbol} Technical Analysis",
-            xaxis_rangeslider_visible=False,
-            plot_bgcolor='white',
-            paper_bgcolor='white',
-            font=dict(size=14),
-            height=800,
-            showlegend=False,  # Hide legend from main chart
-            margin=dict(l=50, r=50, t=80, b=50)  # Add margins for better spacing
-        )
-        
-        # Update axes
-        fig.update_xaxes(showgrid=True, gridwidth=1, gridcolor='lightgray')
-        fig.update_yaxes(showgrid=True, gridwidth=1, gridcolor='lightgray')
-        
-        # Convert chart to image for Flet with optimized settings
-        # Increased width for better visibility
-        chart_width = 2400  # Much wider for detailed analysis
-        chart_height = 800  # Increased height proportionally
-        # Scale=1 for faster rendering
-        try:
-            img_bytes = pio.to_image(fig, format="png", width=chart_width, height=chart_height, scale=1)
-            chart_image = base64.b64encode(img_bytes).decode()
-        except Exception as e:
-            self.logger.error(f"Error generating chart image: {e}")
-            raise
-        
-        # Cache the result
-        self.chart_cache[cache_key] = chart_image
-        self.chart_cache_timestamp[cache_key] = current_time
-        
-        # Clean up old cache entries
-        expired_keys = [key for key, timestamp in self.chart_cache_timestamp.items() 
-                       if current_time - timestamp > self.chart_cache_ttl]
-        for key in expired_keys:
-            self.chart_cache.pop(key, None)
-            self.chart_cache_timestamp.pop(key, None)
-        
-        return chart_image
 
     def show_analysis_summary(self, df_ind, current_price: float, rsi: float, early_entry_price: float) -> None:
         """Show a summary of the technical and fundamental analysis."""
