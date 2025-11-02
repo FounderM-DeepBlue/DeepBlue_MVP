@@ -71,37 +71,44 @@ def get_early_entry_price(df: pd.DataFrame) -> float:
     try:
         recent = df.tail(20)
         
-        # Get support levels
-        avg_support = recent["Support"].mean() if "Support" in recent else np.nan
-        min_low = recent["Low"].min()
+        # Get current support (latest value, not mean)
+        current_support = np.nan
+        if "Support" in recent.columns and not recent["Support"].empty:
+            support_val = recent["Support"].iloc[-1]
+            current_support = pd.to_numeric(support_val, errors="coerce")
         
-        # RSI-based entry point
+        # Primary anchor: minimum low over lookback period
+        min_low = pd.to_numeric(recent["Low"].min(), errors="coerce")
+        
+        # RSI anchor: minimum close where RSI < 30
         rsi_buy = np.nan
-        if "RSI" in recent:
+        if "RSI" in recent.columns:
             oversold = recent[recent["RSI"] < 30]
             if not oversold.empty:
-                rsi_buy = oversold["Close"].min()
+                rsi_close = oversold["Close"].min()
+                rsi_buy = pd.to_numeric(rsi_close, errors="coerce")
 
-        # Combine all possibilities
-        possibilities = [p for p in [avg_support, min_low, rsi_buy] 
-                        if not np.isnan(p)]
+        # Combine all possibilities and take minimum (not mean)
+        possibilities = [p for p in [current_support, min_low, rsi_buy] 
+                        if not pd.isna(p)]
         
         if not possibilities:
             return np.nan
             
-        return round(float(np.mean(possibilities)), 2)
+        return round(float(min(possibilities)), 2)
         
     except Exception:
         return np.nan
 
 
-def get_mid_entry_price(df: pd.DataFrame) -> float:
+def get_mid_entry_price(df: pd.DataFrame, early_entry: float = np.nan) -> float:
     """
     Calculate the Mid Entry price using support levels and RSI oversold conditions
     over a 50-day period (aligned with MA50).
     
     Args:
         df: DataFrame with indicator data
+        early_entry: Pre-computed Early Entry price to avoid recomputation
         
     Returns:
         Calculated Mid Entry price or NaN if calculation fails
@@ -112,38 +119,46 @@ def get_mid_entry_price(df: pd.DataFrame) -> float:
     try:
         recent = df.tail(50)
         
-        # Get support levels (50-day rolling min low)
-        support_50d = recent["Low"].rolling(window=50, min_periods=1).min()
-        avg_support = support_50d.mean() if not support_50d.empty and support_50d.notna().any() else np.nan
-        min_low = recent["Low"].min()
+        # Primary anchor: minimum low over 50-day lookback period
+        # Note: 50-day rolling min on 50-day window equals min_low, so we only use min_low
+        min_low = pd.to_numeric(recent["Low"].min(), errors="coerce")
         
-        # RSI-based entry point
+        # RSI anchor: minimum close where RSI < 30
         rsi_buy = np.nan
-        if "RSI" in recent:
+        if "RSI" in recent.columns:
             oversold = recent[recent["RSI"] < 30]
             if not oversold.empty:
-                rsi_buy = oversold["Close"].min()
+                rsi_close = oversold["Close"].min()
+                rsi_buy = pd.to_numeric(rsi_close, errors="coerce")
 
-        # Combine all possibilities
-        possibilities = [p for p in [avg_support, min_low, rsi_buy] 
-                        if not np.isnan(p)]
+        # Combine all possibilities and take minimum (not mean)
+        possibilities = [p for p in [min_low, rsi_buy] 
+                        if not pd.isna(p)]
         
         if not possibilities:
             return np.nan
+        
+        mid_entry = round(float(min(possibilities)), 2)
+        
+        # Monotonic cap: Mid Entry should not exceed Early Entry (if provided)
+        if not pd.isna(early_entry):
+            mid_entry = min(mid_entry, early_entry)
             
-        return round(float(np.mean(possibilities)), 2)
+        return mid_entry
         
     except Exception:
         return np.nan
 
 
-def get_deep_entry_price(df: pd.DataFrame) -> float:
+def get_deep_entry_price(df: pd.DataFrame, early_entry: float = np.nan, mid_entry: float = np.nan) -> float:
     """
     Calculate the Deep Entry price using support levels and RSI oversold conditions
     over a 200-day period (aligned with MA200).
     
     Args:
         df: DataFrame with indicator data
+        early_entry: Pre-computed Early Entry price to avoid recomputation
+        mid_entry: Pre-computed Mid Entry price to avoid recomputation
         
     Returns:
         Calculated Deep Entry price or NaN if calculation fails
@@ -154,26 +169,34 @@ def get_deep_entry_price(df: pd.DataFrame) -> float:
     try:
         recent = df.tail(200)
         
-        # Get support levels (200-day rolling min low)
-        support_200d = recent["Low"].rolling(window=200, min_periods=1).min()
-        avg_support = support_200d.mean() if not support_200d.empty and support_200d.notna().any() else np.nan
-        min_low = recent["Low"].min()
+        # Primary anchor: minimum low over 200-day lookback period
+        # Note: 200-day rolling min on 200-day window equals min_low, so we only use min_low
+        min_low = pd.to_numeric(recent["Low"].min(), errors="coerce")
         
-        # RSI-based entry point
+        # RSI anchor: minimum close where RSI < 30
         rsi_buy = np.nan
-        if "RSI" in recent:
+        if "RSI" in recent.columns:
             oversold = recent[recent["RSI"] < 30]
             if not oversold.empty:
-                rsi_buy = oversold["Close"].min()
+                rsi_close = oversold["Close"].min()
+                rsi_buy = pd.to_numeric(rsi_close, errors="coerce")
 
-        # Combine all possibilities
-        possibilities = [p for p in [avg_support, min_low, rsi_buy] 
-                        if not np.isnan(p)]
+        # Combine all possibilities and take minimum (not mean)
+        possibilities = [p for p in [min_low, rsi_buy] 
+                        if not pd.isna(p)]
         
         if not possibilities:
             return np.nan
+        
+        deep_entry = round(float(min(possibilities)), 2)
+        
+        # Monotonic caps: Deep Entry should not exceed Mid Entry or Early Entry
+        if not pd.isna(mid_entry):
+            deep_entry = min(deep_entry, mid_entry)
+        elif not pd.isna(early_entry):
+            deep_entry = min(deep_entry, early_entry)
             
-        return round(float(np.mean(possibilities)), 2)
+        return deep_entry
         
     except Exception:
         return np.nan

@@ -1120,8 +1120,10 @@ P/E Ratio: {info.get('trailingPE', 0):.4f}
             if not PLOTLY_AVAILABLE:
                 raise ImportError("Plotly not available. Please install with: pip install plotly")
             
-            # Calculate Early Entry price and levels
+            # Calculate all entry prices once and cap at the end (avoid recomputation)
             early_entry_price = get_early_entry_price(df_ind)
+            mid_entry_price = get_mid_entry_price(df_ind, early_entry=early_entry_price)
+            deep_entry_price = get_deep_entry_price(df_ind, early_entry=early_entry_price, mid_entry=mid_entry_price)
             # early_entry_buffer calculation kept for potential future use
             # early_entry_buffer = round(early_entry_price * 0.95, 2) if not np.isnan(early_entry_price) else None
             
@@ -1174,7 +1176,7 @@ P/E Ratio: {info.get('trailingPE', 0):.4f}
             
             # Create legend box and display chart with legend
             print("Creating legend box...")
-            legend_box = self.create_legend_box(df_ind, early_entry_price)
+            legend_box = self.create_legend_box(df_ind, early_entry_price, mid_entry_price, deep_entry_price)
             print("Legend box created!")
             
             print("Creating chart and legend row...")
@@ -1266,7 +1268,7 @@ P/E Ratio: {info.get('trailingPE', 0):.4f}
             print(f"Forecast data available: {self.forecast_data is not None}")
             self.display_options_analysis(ticker)
 
-    def create_legend_box(self, df_ind, early_entry_price: float) -> ft.Container:
+    def create_legend_box(self, df_ind, early_entry_price: float, mid_entry_price: float = None, deep_entry_price: float = None) -> ft.Container:
         """Create a separate legend box for the chart with price values."""
         import numpy as np
         
@@ -1330,9 +1332,7 @@ P/E Ratio: {info.get('trailingPE', 0):.4f}
             # early_entry_buffer = round(early_entry_price * 0.95, 2)
         
         # Add Mid Entry marker with values
-        from ..data.technical_analysis import get_mid_entry_price, get_deep_entry_price
-        mid_entry_price = get_mid_entry_price(df_ind)
-        if not np.isnan(mid_entry_price):
+        if mid_entry_price is not None and not np.isnan(mid_entry_price):
             legend_items.append(
                 ft.Row([
                     ft.Container(width=20, height=2, bgcolor="blue"),
@@ -1341,8 +1341,7 @@ P/E Ratio: {info.get('trailingPE', 0):.4f}
             )
         
         # Add Deep Entry marker with values
-        deep_entry_price = get_deep_entry_price(df_ind)
-        if not np.isnan(deep_entry_price):
+        if deep_entry_price is not None and not np.isnan(deep_entry_price):
             legend_items.append(
                 ft.Row([
                     ft.Container(width=20, height=2, bgcolor="teal"),
@@ -1420,8 +1419,10 @@ P/E Ratio: {info.get('trailingPE', 0):.4f}
             current_time - self.chart_cache_timestamp[cache_key] < self.chart_cache_ttl):
             return self.chart_cache[cache_key]
         
-        # Calculate Early Entry price and levels
+        # Calculate all entry prices once and cap at the end (avoid recomputation)
         early_entry_price = get_early_entry_price(df_ind)
+        mid_entry_price = get_mid_entry_price(df_ind, early_entry=early_entry_price)
+        deep_entry_price = get_deep_entry_price(df_ind, early_entry=early_entry_price, mid_entry=mid_entry_price)
         # early_entry_buffer calculation kept for potential future use
         # early_entry_buffer = round(early_entry_price * 0.95, 2) if not np.isnan(early_entry_price) else None
         
@@ -1544,7 +1545,6 @@ P/E Ratio: {info.get('trailingPE', 0):.4f}
         #     fig.add_trace(...)
         
         # Add Mid Entry line with hover info
-        mid_entry_price = get_mid_entry_price(df_ind)
         if not np.isnan(mid_entry_price):
             fig.add_trace(
                 go.Scatter(
@@ -1560,7 +1560,6 @@ P/E Ratio: {info.get('trailingPE', 0):.4f}
             )
         
         # Add Deep Entry line with hover info
-        deep_entry_price = get_deep_entry_price(df_ind)
         if not np.isnan(deep_entry_price):
             fig.add_trace(
                 go.Scatter(
