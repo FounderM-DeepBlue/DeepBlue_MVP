@@ -25,7 +25,7 @@ from ..data.technical_analysis import calculate_indicators, get_early_entry_pric
 from ..utils.cache import DataCache
 from ..utils.validators import SymbolValidator
 from ..utils.logger import setup_logger
-from .components import ChartBuilder, ChartLegend, StockInfoDisplay
+from .components import ChartBuilder, ChartLegend, StockInfoDisplay, FundamentalCard
 from .handlers import ChartHandler
 
 
@@ -117,6 +117,7 @@ class StockAnalyzerApp:
             "get_last_forecast_key": lambda: getattr(self, "_last_forecast_key", None),
         }, self.chart_builder, self.chart_legend)
         self.stock_info_display = StockInfoDisplay(self.page, logger=self.logger)
+        self.fundamental_card_component: Optional[FundamentalCard] = None
         
         self.setup_page()
         self.setup_ui()
@@ -662,6 +663,14 @@ class StockAnalyzerApp:
         self.fundamental_card = result.fundamental_card
         self.options_card = result.options_card
 
+        # Ensure the fundamental card helper is initialized
+        if self.fundamental_card_component is None or self.fundamental_card_component.card is not self.fundamental_card:
+            self.fundamental_card_component = FundamentalCard(
+                self.page,
+                self.fundamental_card,
+                logger=self.logger,
+            )
+
         try:
             self.analysis_card.content.content.controls[1] = result.analysis_row
             self.page.update()
@@ -671,74 +680,16 @@ class StockAnalyzerApp:
 
     def display_fundamental_analysis(self, ticker: str) -> None:
         """Display fundamental analysis results in the compact UI."""
-        # Check if the fundamental card exists
-        if not hasattr(self, 'fundamental_card') or self.fundamental_card is None:
-            print("Warning: fundamental_card does not exist yet")
+        if self.fundamental_card_component is None:
+            if self.logger:
+                self.logger.warning("Fundamental card component not initialized; skipping update")
             return
-        
-        if not self.fundamental_score or not self.fundamental_data:
-            return
-        
-        # Create pillars content (left side)
-        pillars_content = []
-        # Add overall score as header instead of "Analysis Pillars"
-        pillars_content.append(ft.Text(f"Overall Score: {self.fundamental_score['overall_score']} ({self.fundamental_score['score_breakdown']})", 
-                                     size=16, weight=ft.FontWeight.BOLD, 
-                                     color=ft.Colors.GREEN_600 if self.fundamental_score['overall_score'] == "PASS" else ft.Colors.RED_600))
-        pillars_content.append(ft.Divider(height=1))
-        
-        for pillar_name, pillar_data in self.fundamental_score["pillars"].items():
-            status_icon = "✅" if pillar_data["status"] else "❌"
-            status_color = ft.Colors.GREEN_700 if pillar_data["status"] else ft.Colors.RED_700
-            
-            pillar_text = ft.Text(
-                f"{status_icon} {pillar_name.replace('_', ' ').title()}: {pillar_data['details']}",
-                size=12,
-                color=status_color
-            )
-            pillars_content.append(pillar_text)
-        
-        # Create metrics content (right side)
-        metrics_content = []
-        
-        # Add specific metrics
-        if self.fundamental_data.get('profit_margin') is not None:
-            pm = self.fundamental_data['profit_margin']
-            pm_status = "✅" if pm >= 0.10 else "❌"
-            metrics_content.append(
-                ft.Text(f"{pm_status} Profit Margin: {pm:.2%}", size=14, weight=ft.FontWeight.BOLD, color=ft.Colors.GREEN_700)
-            )
-        
-        if self.fundamental_data.get('operating_margin') is not None:
-            om = self.fundamental_data['operating_margin']
-            om_status = "✅" if om >= 0.10 else "❌"
-            metrics_content.append(
-                ft.Text(f"{om_status} Operating Margin: {om:.2%}", size=14, weight=ft.FontWeight.BOLD, color=ft.Colors.BLUE_700)
-            )
-        
-        # Add earnings date if available
-        if self.earnings_date:
-            metrics_content.append(ft.Text(f"📅 Upcoming Earnings: {self.earnings_date}", size=14, color=ft.Colors.PURPLE_700))
-        
-        # Create two-column layout: pillars on left, metrics on right
-        analysis_content = ft.Row(
-            controls=[
-                ft.Container(
-                    content=ft.Column(pillars_content, spacing=8, scroll=ft.ScrollMode.ADAPTIVE),
-                    expand=True,
-                    padding=10
-                ),
-                ft.Container(
-                    content=ft.Column(metrics_content, spacing=8, scroll=ft.ScrollMode.ADAPTIVE),
-                    expand=True,
-                    padding=10
-                )
-            ],
-            spacing=10
+
+        self.fundamental_card_component.update(
+            self.fundamental_data,
+            self.fundamental_score,
+            self.earnings_date,
         )
-        
-        self.fundamental_card.content.content.controls[1] = analysis_content
-        self.page.update()
 
     def display_options_analysis(self, ticker: str) -> None:
         """Display options chain analysis in the right column of the three-panel layout."""
