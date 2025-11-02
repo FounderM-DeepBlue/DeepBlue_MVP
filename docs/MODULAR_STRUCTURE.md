@@ -18,7 +18,10 @@ src/
 │   └── technical_analysis.py   # Technical indicators and forecasting
 ├── ui/                     # User interface modules
 │   ├── __init__.py
-│   └── main_app.py        # Main application class
+│   ├── components/        # Reusable UI fragments (charts, cards, stock info)
+│   ├── handlers/          # Orchestration logic (chart + analysis handlers)
+│   ├── views/             # High-level screens (input, loading, results)
+│   └── main_app.py        # MainAppModule + StockAnalyzerApp alias
 └── utils/                  # Utility modules
     ├── __init__.py
     ├── exceptions.py      # Custom exceptions
@@ -73,7 +76,10 @@ Key dependencies:
 
 - **`config/`**: Configuration, constants, and dependency management
 - **`data/`**: All data fetching, processing, and analysis logic
-- **`ui/`**: User interface and application flow
+- **`ui/components/`**: Reusable building blocks (charts, cards, stock info)
+- **`ui/views/`**: Screen layouts (input, loading, results)
+- **`ui/handlers/`**: Coordination logic (chart + analysis workflows)
+- **`ui/main_app.py`**: `MainAppModule` containing the public `StockAnalyzerApp`
 - **`utils/`**: Reusable utilities and helper functions
 
 ## 🐛 Debugging

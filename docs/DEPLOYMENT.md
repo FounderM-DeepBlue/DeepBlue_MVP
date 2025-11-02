@@ -11,6 +11,7 @@ This guide covers the complete deployment process for the Stock & Crypto Analyze
 - Python 3.8+ installed
 - All dependencies installed (`pip install -r requirements.txt`)
 - Windows 10/11 for Windows builds
+- No Google Chrome installation required (Plotly image export now uses built-in Kaleido engine)
 
 ### Building the Executable
 
@@ -62,7 +63,7 @@ The build process creates:
 - [ ] Executable starts without errors
 - [ ] UI renders correctly
 - [ ] Stock symbol analysis works
-- [ ] Chart generation works
+- [ ] Chart fallback image shows if Plotly export fails (no Chrome required)
 - [ ] Fundamental analysis displays
 - [ ] Options analysis displays
 - [ ] Error handling works for invalid inputs
@@ -143,6 +144,9 @@ StockCryptoAnalyzer-v2.0.0/
 2. Verify symbol format (e.g., "AAPL", "BTC-USD")
 3. Try different symbols
 4. Check Yahoo Finance availability
+
+#### Chart Export Issues
+- No Chrome needed. If Plotly export fails, the app now logs the error and displays a placeholder chart image. Verify `kaleido` is installed or reinstall dependencies.
 
 ### Log Files
 

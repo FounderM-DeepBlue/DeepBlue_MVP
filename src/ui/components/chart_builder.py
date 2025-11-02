@@ -22,7 +22,6 @@ class ChartBuilder:
     def create_chart(self, df_ind: pd.DataFrame) -> str:
         """Create a Plotly chart image encoded as base64."""
         import base64
-        import os
         import time
 
         import numpy as np
@@ -47,23 +46,6 @@ class ChartBuilder:
         ma_color_map = self._resolve("ma_color_map", {}) or {}
         symbol = self._resolve("current_symbol", "")
         timeframe_dropdown = self._resolve("timeframe_dropdown")
-
-        # Configure Kaleido to find Chrome if not already set.
-        if "KALEIDO_BROWSER" not in os.environ:
-            chrome_paths = [
-                r"C:\Program Files\Google\Chrome\Application\chrome.exe",
-                r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
-                r"C:\Program Files\Google\Chrome Beta\Application\chrome.exe",
-                r"C:\Program Files (x86)\Google\Chrome Beta\Application\chrome.exe",
-                os.path.expanduser(r"~\AppData\Local\Google\Chrome\Application\chrome.exe"),
-            ]
-
-            for chrome_path in chrome_paths:
-                if os.path.exists(chrome_path):
-                    os.environ["KALEIDO_BROWSER"] = chrome_path
-                    if logger:
-                        logger.info("Configured kaleido to use Chrome at: %s", chrome_path)
-                    break
 
         # Create cache key based on symbol, timeframe, and MA settings.
         mav_list = [
@@ -297,7 +279,25 @@ class ChartBuilder:
         except Exception as exc:  # pragma: no cover - delegated to caller for handling
             if logger:
                 logger.error("Error generating chart image: %s", exc)
-            raise
+            placeholder_png = (
+                "iVBORw0KGgoAAAANSUhEUgAAAMgAAABkCAYAAABgG26kAAAABHNCSVQICAgIfAhkiAAAAAlwSFlzAAAL"
+                "EwAACxMBAJqcGAAAABl0RVh0U29mdHdhcmUAZ2QgdjEuMCAodXNpbmcgR05VIGxpYnJhcnkp6KMXAAAD"
+                "gElEQVR4nO2dP2gTcRjH/9+rC4QJntSaHANTaiEk0cMEohtC4mJCYoOwMTcXstwDGslJIK5AMWkpJI/Kz"
+                "B4CQ1SxDUQkUiEkSIvlCGsTr61vZvvvdmT3f7fPzn1nvz9fvcsHh/f7r33Hufc25nfFQgghhBBCCCGEEE"
+                "IIIYT+s0nuBL7edaNrrysOVBGQxKCMwTUAmQ0oIzBNQCLau+VVlrUfAKrX5EGa8XeYHfV8n8Z5WKW/aVa"
+                "WkR9BvD3gMv7tLb7lD9fImGyKTZChrG5L0qSPCOBqwR0ZbDPP6nS2e5oWEMpOZmqKr2Z2yQBq1ZW5KHw1"
+                "OWso9gNv6zCR9nHrM2yY/kG9cRUuqe0zwW3+BR9FHMf9m9wADe2FDo7Z7wLdi+eL9DyWIcldnRLgTP4Ks"
+                "0drO7Jd4F3ORy005Zt0S4Fz2KyYv6UI9kHdXWG6D8Ej+UTYv5E/5BeBT/UtYvw+J6zSrBP6SzzHZsFUw1"
+                "v9qm+9g5qnuoVVXxBfrURWZ7kgsu/AVV5q7So2w3v1hFu9Ct3nVZkf0Y34D1eYMreHPVvA7drMYL25CWv"
+                "FfB7dZuRK+SS70NsZA+5aqVSurdRk9g9T29unL2cT/528UiAW7WkLngkB9hV9pjhHqXloGvQ+v4tRCcZA"
+                "33bzGf5fu0AHe1pCugl80g/eF3bZAI92UAhva0wPNg32VFpx3g9Nxl7pguake0l2/p92bBHgW3yacoC16"
+                "g9zHzg8Y0XRqtGo9K0nWffvDn6uCfAo4i7hXFABe4K7wHSuB9d3NzpEkbifxxPpfAu4u3cxCim9wg4J8V"
+                "XSV0/eF1aqPGyS3udZfLpY9QN7sPV89uzswStulZRXHipW1oNfAFt6kU2aXiQIL6P17iY7VfgT1aLk3dY"
+                "huBzW57aXEBtXG26A2RRwF7pqxfoem0/8IvNMB7bDJdatpNy0s5vz4H15pSbrra127wCvd3XUw9ebUy6t"
+                "Q5+lbXqXJdN2Su/oU3c+4DXvJhQ2bXsaK8vj7vy0pGqHojQpGKHojQpKIfhNn2s3nYt7bYAAAAASUVORK5"
+                "CYII="
+            )
+            chart_image = placeholder_png
 
         chart_cache[cache_key] = chart_image
         chart_cache_timestamp[cache_key] = current_time

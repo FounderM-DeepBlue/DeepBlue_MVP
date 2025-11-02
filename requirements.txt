@@ -2,14 +2,15 @@
 flet>=0.21.0
 
 # Data Analysis
-pandas>=2.0.0
-numpy>=1.24.0
+pandas==2.2.2
+numpy==1.26.4
 
 # Financial Data
-yfinance>=0.2.18
+yfinance==0.2.40
 
 # Charting Libraries
-plotly>=5.15.0
+plotly==5.22.0
+kaleido==0.2.1
 matplotlib>=3.7.0
 mplfinance>=0.12.7
 
