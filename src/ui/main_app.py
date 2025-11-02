@@ -25,7 +25,7 @@ from ..data.technical_analysis import calculate_indicators, get_early_entry_pric
 from ..utils.cache import DataCache
 from ..utils.validators import SymbolValidator
 from ..utils.logger import setup_logger
-from .components import ChartBuilder, ChartLegend, StockInfoDisplay, FundamentalCard
+from .components import ChartBuilder, ChartLegend, StockInfoDisplay, FundamentalCard, OptionsCard
 from .handlers import ChartHandler
 
 
@@ -118,6 +118,7 @@ class StockAnalyzerApp:
         }, self.chart_builder, self.chart_legend)
         self.stock_info_display = StockInfoDisplay(self.page, logger=self.logger)
         self.fundamental_card_component: Optional[FundamentalCard] = None
+        self.options_card_component: Optional[OptionsCard] = None
         
         self.setup_page()
         self.setup_ui()
@@ -671,6 +672,14 @@ class StockAnalyzerApp:
                 logger=self.logger,
             )
 
+        # Ensure the options card helper is initialized
+        if self.options_card_component is None or self.options_card_component.card is not self.options_card:
+            self.options_card_component = OptionsCard(
+                self.page,
+                self.options_card,
+                logger=self.logger,
+            )
+
         try:
             self.analysis_card.content.content.controls[1] = result.analysis_row
             self.page.update()
@@ -693,210 +702,13 @@ class StockAnalyzerApp:
 
     def display_options_analysis(self, ticker: str) -> None:
         """Display options chain analysis in the right column of the three-panel layout."""
-        # Check if the options card exists
-        if not hasattr(self, 'options_card') or self.options_card is None:
-            print("Warning: options_card does not exist yet")
-            return
-            
-        if not self.options_data:
-            self.options_card.content.content.controls[1] = ft.Text(
-                "Options analysis data not available", 
-                size=12, 
-                color=ft.Colors.ORANGE
-            )
-            self.page.update()
+        if self.options_card_component is None:
+            if self.logger:
+                self.logger.warning("Options card component not initialized; skipping update")
             return
 
-        # Build options content
-        options_content = []
-        current_price = self.options_data.get('current_price', 0)
-        strike_range = self.options_data.get('strike_range', 'N/A')
-        
-        # Add current price and forecast
-        if current_price > 0:
-            # Use cached forecast data (calculated in chart update)
-            forecast_data = self.forecast_data if hasattr(self, 'forecast_data') else None
-            
-            print(f"Display options - forecast_data: {forecast_data}")
-            
-            # Import pandas for NaN checks
-            import pandas as pd
-            
-            # Check if we have valid forecast data
-            has_valid_forecast = False
-            if forecast_data:
-                pred_price = forecast_data.get('predicted_price')
-                if pred_price is not None and not pd.isna(pred_price) and pred_price > 0:
-                    has_valid_forecast = True
-            
-            print(f"Has valid forecast: {has_valid_forecast}")
-            
-            if has_valid_forecast:
-                # Convert numpy types to regular Python types for display
-                predicted_price = float(forecast_data['predicted_price'])
-                confidence = float(forecast_data.get('confidence', 0))
-                trend_slope = float(forecast_data.get('trend_slope', 0))
-                price_change_pct = float(forecast_data.get('price_change_pct', 0))
-                bias = forecast_data.get('bias')
-                if not bias:
-                    bias = "Bullish" if predicted_price > current_price else "Bearish" if predicted_price < current_price else "Neutral"
-
-                bias_colors = {
-                    "Bullish": ft.Colors.GREEN_600,
-                    "Bearish": ft.Colors.RED_600,
-                    "Neutral": ft.Colors.GREY_600
-                }
-                bias_color = bias_colors.get(bias, ft.Colors.GREY_600)
-                if pd.isna(predicted_price) and trend_slope != 0:
-                    bias = "Bullish" if trend_slope > 0 else "Bearish"
-                    bias_color = bias_colors[bias]
-                mid_entry_ratio = forecast_data.get('mid_entry_ratio')
-                deep_entry_ratio = forecast_data.get('deep_entry_ratio')
-                
-                # Compact single row with all forecast metrics
-                forecast_details = ft.Row([
-                    ft.Text("💰 Current:", size=11, color=ft.Colors.GREY_600),
-                    ft.Text(f"${current_price:.2f}", size=14, weight=ft.FontWeight.BOLD, color=ft.Colors.GREEN_700),
-                    ft.Container(width=8),
-                    ft.Text("🔮 Forecast:", size=11, color=ft.Colors.GREY_600),
-                    ft.Text(f"${predicted_price:.2f}", size=14, weight=ft.FontWeight.BOLD, color=ft.Colors.PURPLE_700),
-                    ft.Container(width=8),
-                    ft.Text("📈 Change:", size=11, color=ft.Colors.GREY_600),
-                    ft.Text(f"{price_change_pct:+.1f}%", 
-                           size=14, weight=ft.FontWeight.BOLD, 
-                           color=ft.Colors.GREEN_600 if price_change_pct > 0 else ft.Colors.RED_600),
-                    ft.Container(width=8),
-                    ft.Text("✨ Conf:", size=11, color=ft.Colors.GREY_600),
-                    ft.Text(f"{confidence:.0f}%", size=14, weight=ft.FontWeight.BOLD, color=ft.Colors.BLUE_700),
-                    ft.Container(width=8),
-                    ft.Text("📊", size=11),
-                    ft.Text(bias,
-                           size=14, weight=ft.FontWeight.BOLD,
-                           color=bias_color),
-                    ft.Container(width=8),
-                    ft.Text("Mid Entry:", size=11, color=ft.Colors.GREY_600),
-                    ft.Text(
-                        f"{mid_entry_ratio:.2f}x" if mid_entry_ratio is not None and not pd.isna(mid_entry_ratio) else "N/A",
-                        size=12,
-                        color=ft.Colors.BLUE_700
-                    ),
-                    ft.Container(width=8),
-                    ft.Text("Deep Entry:", size=11, color=ft.Colors.GREY_600),
-                    ft.Text(
-                        f"{deep_entry_ratio:.2f}x" if deep_entry_ratio is not None and not pd.isna(deep_entry_ratio) else "N/A",
-                        size=12,
-                        color=ft.Colors.PURPLE_700
-                    )
-                ], spacing=3, alignment=ft.MainAxisAlignment.START, tight=True)
-                options_content.append(forecast_details)
-            else:
-                # Show loading indicator instead of N/A
-                loading_indicator = ft.Row([
-                    ft.Text("🔄 Calculating forecast...", size=14, weight=ft.FontWeight.BOLD, color=ft.Colors.ORANGE_600, expand=True),
-                    ft.ProgressRing(width=20, height=20, stroke_width=2, color=ft.Colors.ORANGE_600)
-                ], alignment=ft.MainAxisAlignment.CENTER)
-                options_content.append(loading_indicator)
-        
-        options_content.append(ft.Text(f"📊 Price Range: {strike_range}", size=14, color=ft.Colors.BLUE_700))
-        options_content.append(ft.Text("(Range represents available strike prices)", size=12, color=ft.Colors.GREY_600, italic=True))
-        options_content.append(ft.Divider(height=2))
-        
-        # LEAPS focus - show contracts 1 year out and beyond
-        leaps_found = False
-        options_content.append(ft.Text("🎯 LEAPS (Long-term Options)", size=16, weight=ft.FontWeight.BOLD, color=ft.Colors.BLUE_800))
-        options_content.append(ft.Container(height=10))
-        
-        # Process each expiration, focusing on long-term options
-        expiration_containers = []
-        
-        for exp_key, exp_data in self.options_data['expirations'].items():
-            # Skip the metadata entries, only process actual expiration dates
-            if exp_key in ['current_year', 'next_year']:
-                continue
-            
-            expiration_date = exp_data.get('expiration', exp_key)
-            options = exp_data.get('options', [])
-            count = exp_data.get('count', 0)
-            
-            if count > 0:
-                # Create expiration container content
-                exp_content = []
-                exp_content.append(ft.Text(f"📅 {expiration_date}", size=12, weight=ft.FontWeight.BOLD, color=ft.Colors.PURPLE_700))
-                
-                # Add table headers (fixed width for better alignment)
-                header_row = ft.Row([
-                    ft.Text("Strike", size=10, weight=ft.FontWeight.BOLD, width=45),
-                    ft.Text("Bid", size=10, weight=ft.FontWeight.BOLD, width=45),
-                    ft.Text("Ask", size=10, weight=ft.FontWeight.BOLD, width=45),
-                    ft.Text("IV", size=10, weight=ft.FontWeight.BOLD, width=45),
-                    ft.Text("OI", size=10, weight=ft.FontWeight.BOLD, width=45),
-                    ft.Text("Vol", size=10, weight=ft.FontWeight.BOLD, width=45)
-                ], spacing=1, tight=True)
-                exp_content.append(header_row)
-                
-                # Add divider line
-                exp_content.append(ft.Container(height=1, bgcolor=ft.Colors.GREY_400))
-                
-                # Add option rows
-                for option in options:
-                    strike = option.get('strike', 0)
-                    bid = option.get('bid', 0)
-                    ask = option.get('ask', 0)
-                    iv = option.get('impliedVolatility', 0)
-                    open_interest = option.get('openInterest', 0)
-                    volume = option.get('volume', 0)
-                    strike_color = ft.Colors.GREEN_700 if strike <= current_price else ft.Colors.BLUE_700
-                    
-                    option_row = ft.Row([
-                        ft.Text(f"${strike:.0f}", size=10, weight=ft.FontWeight.BOLD, color=strike_color, width=45),
-                        ft.Text(f"${bid:.2f}", size=10, color=ft.Colors.GREY_700, width=45),
-                        ft.Text(f"${ask:.2f}", size=10, color=ft.Colors.GREY_700, width=45),
-                        ft.Text(f"{iv:.1%}" if iv and iv > 0 else "N/A", size=10, color=ft.Colors.ORANGE_700, width=45),
-                        ft.Text(f"{open_interest:,}" if open_interest > 0 else "0", size=10, color=ft.Colors.BLUE_700, width=45),
-                        ft.Text(f"{volume:,}" if volume > 0 else "0", size=10, color=ft.Colors.GREEN_700, width=45)
-                    ], spacing=1, tight=True)
-                    exp_content.append(option_row)
-                
-                # Create scrollable expiration container (fits within options card)
-                expiration_container = ft.Container(
-                    content=ft.Column(
-                        exp_content, 
-                        spacing=2,  # Reduced spacing for more compact layout
-                        scroll=ft.ScrollMode.AUTO  # Make it scrollable
-                    ),
-                    padding=4,  # Reduced padding
-                    bgcolor=ft.Colors.GREY_50,
-                    border_radius=8,
-                    border=ft.border.all(1, ft.Colors.GREY_300),
-                    width=OPTIONS_TABLE_WIDTH,  # Fixed width to fit in container with padding
-                    height=OPTIONS_TABLE_HEIGHT,  # Much shorter height to fit in options chain container
-                    clip_behavior=ft.ClipBehavior.ANTI_ALIAS  # Prevent overflow
-                )
-                expiration_containers.append(expiration_container)
-                
-                leaps_found = True
-                
-                if len(expiration_containers) >= 2:  # Limit to 2 expirations side by side
-                    break
-        
-        # Add expirations side by side with proper sizing
-        if expiration_containers:
-            expirations_row = ft.Row(
-                expiration_containers, 
-                spacing=8,
-                alignment=ft.MainAxisAlignment.CENTER,  # Center the containers
-                wrap=True  # Allow wrapping if needed
-            )
-            options_content.append(expirations_row)
-        
-        if not leaps_found:
-            options_content.append(ft.Text("No LEAPS contracts found", size=14, color=ft.Colors.ORANGE))
-        
-        # Create scrollable column
-        options_column = ft.Column(options_content, spacing=8, scroll=ft.ScrollMode.ADAPTIVE)
-        
-        self.options_card.content.content.controls[1] = options_column
-        self.page.update()
+        forecast_data = getattr(self, "forecast_data", None)
+        self.options_card_component.update(ticker, self.options_data, forecast_data)
 
     def show_error(self, message: str) -> None:
         """Show an error message to the user."""
