@@ -55,9 +55,7 @@ def run_bandit():
         if high_severity:
             print(f"Found {len(high_severity)} high/critical severity issues:")
             for r in high_severity:
-                print(
-                    f"  - {r['filename']}:{r['line_number']}: {r['issue_text']}"
-                )
+                print(f"  - {r['filename']}:{r['line_number']}: {r['issue_text']}")
             sys.exit(1)
 
         print("No high/critical security issues found.")
@@ -70,4 +68,3 @@ def run_bandit():
 
 if __name__ == "__main__":
     run_bandit()
-

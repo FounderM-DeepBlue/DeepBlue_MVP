@@ -31,4 +31,3 @@ Add screenshots here.
 - [ ] No hardcoded secrets or API keys
 - [ ] Input validation in place
 - [ ] No command injection vulnerabilities
-
