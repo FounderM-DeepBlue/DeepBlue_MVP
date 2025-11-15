@@ -219,16 +219,16 @@ class OptionsCard:
         bias = forecast_data.get("bias")
 
         if not bias:
-            if pd.isna(predicted_price) and trend_slope != 0:
-                bias = "Bullish" if trend_slope > 0 else "Bearish"
+            if predicted_price > current_price:
+                bias = "Bullish"
+            elif predicted_price < current_price:
+                bias = "Bearish"
+            elif trend_slope > 0:
+                bias = "Bullish"
+            elif trend_slope < 0:
+                bias = "Bearish"
             else:
-                bias = (
-                    "Bullish"
-                    if predicted_price > current_price
-                    else "Bearish"
-                    if predicted_price < current_price
-                    else "Neutral"
-                )
+                bias = "Neutral"
 
         bias_colors = {
             "Bullish": ft.Colors.GREEN_600,

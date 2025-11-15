@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+echo "Running pre-push quality gate..."
+
+python -m pre_commit run --all-files
+python -m pytest
+python -m mypy src
+python scripts/run_bandit_scan.py
+
+echo "Pre-push checks passed."
+

@@ -63,6 +63,8 @@ class LoadingView:
                 )
             return
 
+        loading_text = self.loading_text
+
         loading_messages = [
             "🔄 Loading price data...",
             "📊 Fetching fundamentals...",
@@ -74,8 +76,10 @@ class LoadingView:
         def animate_loading() -> None:
             import time
 
+            if loading_text is None:
+                return
             for message in loading_messages:
-                self.loading_text.value = message
+                loading_text.value = message
                 self.page.update()
                 time.sleep(1.5)
 

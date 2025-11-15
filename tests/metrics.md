@@ -51,4 +51,3 @@ pytest tests/test_properties.py
 - Coverage excludes: `src/protection/*`, `src/ui/*`, `*/__init__.py`, `main.py`
 - UI tests use mocked Flet components
 - Integration tests may require network access (mocked in CI)
-

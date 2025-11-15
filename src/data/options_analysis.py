@@ -72,13 +72,15 @@ def evaluate_options(
         match = min(pool, key=lambda pair: abs(pair[1] - target))
         return match[0]
 
-    result = {
+    expirations_result: Dict[str, Dict[str, Any]] = {}
+
+    result: Dict[str, Any] = {
         "current_price": current_price,
         "strike_range": f"{current_price:.2f} - {current_price + 10:.2f}",
-        "expirations": {},
+        "expirations": expirations_result,
     }
 
-    def process_expiration(expiration: str):
+    def process_expiration(expiration: str) -> None:
         try:
             chain = yh.option_chain(expiration)
             calls = chain.calls
@@ -145,15 +147,15 @@ def evaluate_options(
                         else 0,
                     }
                     options_data.append(option_dict)
-                result["expirations"][expiration] = {
+                expirations_result[expiration] = {
                     "options": options_data,
                     "count": len(filtered),
                 }
             else:
-                result["expirations"][expiration] = {"options": [], "count": 0}
+                expirations_result[expiration] = {"options": [], "count": 0}
 
         except Exception as e:
-            result["expirations"][expiration] = {
+            expirations_result[expiration] = {
                 "error": str(e),
                 "options": [],
                 "count": 0,
@@ -165,10 +167,10 @@ def evaluate_options(
 
     for key, expiration in selected_expirations.items():
         if expiration:
-            result["expirations"][key] = {"expiration": expiration}
+            expirations_result[key] = {"expiration": expiration}
             process_expiration(expiration)
         else:
-            result["expirations"][key] = {
+            expirations_result[key] = {
                 "error": f"No expiration dates available near {targets[key].date()}.",
                 "options": [],
                 "count": 0,

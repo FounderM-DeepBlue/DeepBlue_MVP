@@ -1,21 +1,24 @@
 """
 Runtime protection against reverse engineering and tampering.
 """
+from __future__ import annotations
+
 import os
 import sys
 import threading
 import time
+from typing import Dict, Optional
 
 
 class RuntimeGuard:
     """Protects application during runtime."""
 
-    def __init__(self):
-        self.integrity_hashes = {}
-        self.anti_tamper_thread = None
-        self.running = False
+    def __init__(self) -> None:
+        self.integrity_hashes: Dict[str, str] = {}
+        self.anti_tamper_thread: Optional[threading.Thread] = None
+        self.running: bool = False
 
-    def start_protection(self):
+    def start_protection(self) -> None:
         """Start runtime protection."""
         self.running = True
         self.anti_tamper_thread = threading.Thread(
@@ -23,11 +26,11 @@ class RuntimeGuard:
         )
         self.anti_tamper_thread.start()
 
-    def stop_protection(self):
+    def stop_protection(self) -> None:
         """Stop runtime protection."""
         self.running = False
 
-    def _anti_tamper_loop(self):
+    def _anti_tamper_loop(self) -> None:
         """Continuous anti-tampering monitoring."""
         while self.running:
             try:
@@ -45,9 +48,9 @@ class RuntimeGuard:
 
                 time.sleep(1)  # Check every second
 
-            except Exception as e:
+            except Exception as exc:
                 # Log error but continue protection
-                print(f"Protection error: {e}")
+                print(f"Protection error: {exc}")
 
     def _detect_debugging(self) -> bool:
         """Detect if debugger is attached."""
@@ -69,7 +72,7 @@ class RuntimeGuard:
         # Implement memory patching detection
         return False  # Placeholder
 
-    def _handle_tampering(self, reason: str):
+    def _handle_tampering(self, reason: str) -> None:
         """Handle detected tampering."""
         print(f"SECURITY ALERT: {reason}")
         # In production, this would:

@@ -2,6 +2,7 @@
 Technical analysis functions for stock evaluation
 """
 
+import math
 from typing import Any, Dict
 
 import numpy as np
@@ -38,13 +39,16 @@ def calculate_indicators(df: pd.DataFrame) -> pd.DataFrame:
         DataFrame with added technical indicators
     """
     df = df.copy()
+    for column in ["Open", "High", "Low", "Close", "Volume"]:
+        if column in df.columns:
+            df[column] = pd.to_numeric(df[column], errors="coerce")
 
     # Calculate moving averages
     for ma in [20, 50, 100, 200]:
         df[f"MA{ma}"] = df["Close"].rolling(window=ma).mean()
 
     # Calculate RSI
-    delta = df["Close"].diff()
+    delta = pd.to_numeric(df["Close"].diff(), errors="coerce")
     gain = (delta.where(delta > 0, 0)).rolling(window=14).mean()
     loss = (-delta.where(delta < 0, 0)).rolling(window=14).mean()
     rs = gain / loss
@@ -211,9 +215,10 @@ def get_deep_entry_price(
         deep_entry = round(_ensure_float(min(possibilities)), 2)
 
         # Monotonic caps: Deep Entry should not exceed Mid Entry or Early Entry
-        if not pd.isna(mid_entry):
+        has_mid_entry = not math.isnan(float(mid_entry))
+        if has_mid_entry:
             deep_entry = min(deep_entry, mid_entry)
-        elif not pd.isna(early_entry):
+        elif not math.isnan(float(early_entry)):
             deep_entry = min(deep_entry, early_entry)
 
         return deep_entry
@@ -222,7 +227,7 @@ def get_deep_entry_price(
         return _ensure_float(np.nan)
 
 
-def calculate_price_forecast(df_ind: pd.DataFrame) -> Dict[str, float]:
+def calculate_price_forecast(df_ind: pd.DataFrame) -> Dict[str, float | str]:
     """
     Calculate 1-year price forecast based on 72-day MA trend from past 2 years.
 
@@ -233,8 +238,11 @@ def calculate_price_forecast(df_ind: pd.DataFrame) -> Dict[str, float]:
         Dictionary with forecast data including predicted price and confidence
     """
     try:
+        df_numeric = df_ind.copy()
+        df_numeric["Close"] = pd.to_numeric(df_numeric["Close"], errors="coerce")
+
         # Quick validation
-        if df_ind.empty or len(df_ind) < 72:
+        if df_numeric.empty or len(df_numeric) < 72:
             return {
                 "predicted_price": np.nan,
                 "confidence": 0,
@@ -243,8 +251,8 @@ def calculate_price_forecast(df_ind: pd.DataFrame) -> Dict[str, float]:
             }
 
         # Use last 500 days (approximately 2 years) for trend analysis
-        lookback_days = min(500, len(df_ind))
-        recent_data = df_ind.tail(lookback_days)
+        lookback_days = min(500, len(df_numeric))
+        recent_data = df_numeric.tail(lookback_days)
 
         # Calculate 72-day moving average
         if len(recent_data) >= 72:
@@ -264,8 +272,8 @@ def calculate_price_forecast(df_ind: pd.DataFrame) -> Dict[str, float]:
             }
 
         # Get valid data - vectorized operations
-        x = np.arange(valid_indices.sum())
-        y = ma72_values[valid_indices].values
+        x = np.arange(valid_indices.sum(), dtype=float)
+        y = ma72_values[valid_indices].to_numpy(dtype=float, copy=True)
 
         # Use numpy polyfit for linear regression (faster than scipy)
         coeffs = np.polyfit(x, y, 1)
@@ -282,7 +290,7 @@ def calculate_price_forecast(df_ind: pd.DataFrame) -> Dict[str, float]:
         current_ma72 = float(ma72_values.iloc[-1])
 
         # Get current price
-        current_price = float(df_ind["Close"].iloc[-1])
+        current_price = float(df_numeric["Close"].iloc[-1])
 
         # Calculate price to MA72 ratio
         price_to_ma_ratio = current_price / current_ma72 if current_ma72 > 0 else 1.0
@@ -338,4 +346,5 @@ def calculate_price_forecast(df_ind: pd.DataFrame) -> Dict[str, float]:
             "confidence": 0.0,
             "trend_slope": 0.0,
             "current_ma72": _ensure_float(np.nan),
+            "bias": "Unknown",
         }

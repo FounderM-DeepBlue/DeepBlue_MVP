@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, cast
 
 import flet as ft
 
@@ -111,7 +111,7 @@ class StockInfoDisplay:
         )
 
     def _extract_info(self, stock: Any) -> dict[str, Any]:
-        info: dict[str, Any] = {}
+        info: Any = {}
 
         if hasattr(stock, "info"):
             candidate = stock.info
@@ -130,7 +130,7 @@ class StockInfoDisplay:
             else:
                 info = {}
 
-        return info
+        return cast(dict[str, Any], info)
 
     def _build_basic_info_card(self, symbol: str, info: dict[str, Any]) -> ft.Card:
         info_text = f"""

@@ -322,14 +322,15 @@ def get_upcoming_earnings_call(ticker_symbol: str) -> Optional[str]:
                     ):
                         earnings_date = earnings_date[0]
                     if hasattr(earnings_date, "strftime"):
-                        return earnings_date.strftime("%Y-%m-%d")
+                        formatted = earnings_date.strftime("%Y-%m-%d")
+                        return str(formatted)
                     return str(earnings_date)
             elif hasattr(calendar, "empty") and not calendar.empty:
                 # Calendar is a DataFrame
                 earnings_dates = calendar.index
                 if len(earnings_dates) > 0:
                     next_earnings = earnings_dates[0]
-                    return next_earnings.strftime("%Y-%m-%d")
+                    return str(next_earnings.strftime("%Y-%m-%d"))
 
         return None
 

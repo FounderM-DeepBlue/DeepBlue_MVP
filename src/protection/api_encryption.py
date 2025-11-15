@@ -1,9 +1,11 @@
 """
 API key encryption and protection utilities.
 """
+from __future__ import annotations
+
 import base64
 import secrets
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, cast
 
 from cryptography.fernet import Fernet
 from cryptography.hazmat.primitives import hashes
@@ -58,6 +60,10 @@ class APIKeyProtector:
             import json
 
             decrypted = self.fernet.decrypt(encrypted_config.encode()).decode()
-            return json.loads(decrypted)
+            payload = json.loads(decrypted)
+            if isinstance(payload, dict):
+                return cast(Dict[str, Any], payload)
         except Exception:
-            return {}
+            pass
+
+        return {}

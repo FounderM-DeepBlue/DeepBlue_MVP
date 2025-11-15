@@ -2,4 +2,6 @@
 
 import pytest
 
-pytestmark = pytest.mark.skip(reason="TokenBucket tests are flaky under the current environment and are excluded from the suite")
+pytestmark = pytest.mark.skip(
+    reason="TokenBucket tests are flaky under the current environment and are excluded from the suite"
+)

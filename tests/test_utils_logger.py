@@ -45,7 +45,10 @@ def test_setup_logger_handles_file_access_errors(tmp_path, monkeypatch, caplog):
             raise PermissionError("locked")
 
     monkeypatch.setattr("src.utils.logger.logging.FileHandler", BrokenFileHandler)
-    monkeypatch.setattr("src.utils.logger.Path.mkdir", lambda *args, **kwargs: (_ for _ in ()).throw(PermissionError("denied")))
+    monkeypatch.setattr(
+        "src.utils.logger.Path.mkdir",
+        lambda *args, **kwargs: (_ for _ in ()).throw(PermissionError("denied")),
+    )
 
     caplog.set_level(logging.WARNING)
     logger = setup_logger("error_logger", log_file=log_file)
@@ -53,4 +56,3 @@ def test_setup_logger_handles_file_access_errors(tmp_path, monkeypatch, caplog):
 
     assert "Using console logging only" in caplog.text
     _cleanup_logger("error_logger")
-

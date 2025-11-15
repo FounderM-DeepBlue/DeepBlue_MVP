@@ -1,7 +1,7 @@
 """Tests that exercise optional dependency fallbacks."""
 
-import importlib
 import builtins
+import importlib
 
 from src.config import dependencies
 
@@ -46,4 +46,3 @@ def test_dependencies_flags_with_modules_available():
     assert isinstance(module.RETRY_AVAILABLE, bool)
     assert isinstance(module.TENACITY_AVAILABLE, bool)
     assert callable(module.retry)
-

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Dict
+from typing import Any, Dict, cast
 
 import pandas as pd
 
@@ -39,9 +39,13 @@ class ChartBuilder:
             raise ValueError("Indicator dataframe is empty; cannot build chart.")
 
         logger = self._resolve("logger")
-        chart_cache = self._resolve("chart_cache", {})
-        chart_cache_timestamp = self._resolve("chart_cache_timestamp", {})
-        chart_cache_ttl = self._resolve("chart_cache_ttl", 60)
+        raw_cache = self._resolve("chart_cache", {}) or {}
+        chart_cache: Dict[str, str] = dict(cast(Dict[str, str], raw_cache))
+        raw_cache_ts = self._resolve("chart_cache_timestamp", {}) or {}
+        chart_cache_timestamp: Dict[str, float] = dict(
+            cast(Dict[str, float], raw_cache_ts)
+        )
+        chart_cache_ttl = float(self._resolve("chart_cache_ttl", 60) or 60)
         ma_checkboxes = self._resolve("ma_checkboxes", {}) or {}
         ma_color_map = self._resolve("ma_color_map", {}) or {}
         symbol = self._resolve("current_symbol", "")
@@ -85,17 +89,18 @@ class ChartBuilder:
         last_rsi = (
             df_ind["RSI"].iloc[-1] if "RSI" in df_ind and not df_ind.empty else np.nan
         )
-        current_price = df_ind["Close"].iloc[-1]
+        close_prices = df_ind["Close"].astype("float64")
+        current_price = float(close_prices.iloc[-1])
 
         # Pre-calculate moving averages for performance.
         ma_data_dict: Dict[int, pd.Series] = {}
         for ma in mav_list:
-            ma_data_dict[ma] = df_ind["Close"].rolling(window=ma, min_periods=1).mean()
+            ma_data_dict[ma] = close_prices.rolling(window=ma, min_periods=1).mean()
 
         # Optimized volume color calculation using vectorized operations.
         volume_colors = ["rgba(158,202,225,0.6)"]
         if len(df_ind) > 1:
-            price_changes = df_ind["Close"].diff()
+            price_changes = close_prices.diff()
             up_mask = price_changes > 0
             volume_colors.extend(
                 [

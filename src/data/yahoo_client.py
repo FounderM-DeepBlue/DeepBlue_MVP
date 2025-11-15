@@ -3,7 +3,7 @@ Yahoo Finance API client with rate limiting and caching
 """
 
 from dataclasses import dataclass, field
-from typing import Any, Callable, Dict, List, TypeVar, cast
+from typing import Any, Callable, Dict, List, cast
 
 import yfinance as yf
 
@@ -14,11 +14,10 @@ from ..config.dependencies import (
     retry,
     retry_if_exception_type,
     stop_after_attempt,
+    tenacity_retry,
     wait_exponential,
 )
 from ..utils.rate_limiter import TokenBucket
-
-T = TypeVar("T")  # For generic type hinting
 
 
 @dataclass
@@ -29,7 +28,7 @@ class YahooClient:
 
     ticker_symbol: str
     _ticker: yf.Ticker = field(init=False)
-    _cache: Dict[str, Any] = field(default_factory=dict, init=False)
+    _cache: Dict[str, object] = field(default_factory=dict, init=False)
     _limiter: TokenBucket = field(
         default_factory=lambda: TokenBucket(YAHOO_MAX_RPS), init=False
     )
@@ -39,7 +38,7 @@ class YahooClient:
         # IMPORTANT: do NOT pass a requests/session into yf.Ticker now
         self._ticker = yf.Ticker(self.ticker_symbol)
 
-    def _throttled(self, fn_name: str, call: Callable[[], T]) -> T:
+    def _throttled(self, fn_name: str, call: Callable[[], Any]) -> Any:
         """
         Execute a function with throttling and caching.
 
@@ -51,16 +50,16 @@ class YahooClient:
             Result of the API call
         """
         if fn_name in self._cache:
-            return cast(T, self._cache[fn_name])
+            return self._cache[fn_name]
 
         # throttle before any yfinance call (since we can't inject a session)
         self._limiter.acquire()
 
         val = call()
         self._cache[fn_name] = val
-        return cast(T, val)
+        return val
 
-    def _retryable(self, func: Callable[..., T], *args: Any, **kwargs: Any) -> T:
+    def _retryable(self, func: Callable[..., Any], *args: Any, **kwargs: Any) -> Any:
         """
         Retry a function with exponential backoff.
 
@@ -72,21 +71,28 @@ class YahooClient:
         Returns:
             Function result
         """
-        if RETRY_AVAILABLE and TENACITY_AVAILABLE:
-
-            @retry(
+        if TENACITY_AVAILABLE:
+            decorator = tenacity_retry(
                 retry=retry_if_exception_type(Exception),
                 wait=wait_exponential(multiplier=0.8, min=1, max=20),
                 stop=stop_after_attempt(6),
                 reraise=True,
             )
-            def _retry_wrapper():
-                return func(*args, **kwargs)
+            wrapped = decorator(func)
+            return wrapped(*args, **kwargs)
 
-            return cast(T, _retry_wrapper())
-        else:
-            # Fallback to direct execution if retry libraries not available
-            return cast(T, func(*args, **kwargs))
+        if RETRY_AVAILABLE:
+            decorator = retry(
+                exceptions=Exception,
+                tries=6,
+                delay=0.8,
+                backoff=2.0,
+            )
+            wrapped = decorator(func)
+            return wrapped(*args, **kwargs)
+
+        # Fallback to direct execution if retry libraries not available
+        return func(*args, **kwargs)
 
     def history(self, period: str = "2y", interval: str = "1d") -> Any:
         """
@@ -114,7 +120,10 @@ class YahooClient:
         Returns:
             Ticker information
         """
-        return self._throttled("info", lambda: dict(self._ticker.info or {}))
+        return cast(
+            Dict[str, Any],
+            self._throttled("info", lambda: dict(self._ticker.info or {})),
+        )
 
     def options(self) -> List[str]:
         """
@@ -123,7 +132,10 @@ class YahooClient:
         Returns:
             List of expiration date strings
         """
-        return self._throttled("options", lambda: list(self._ticker.options or []))
+        return cast(
+            List[str],
+            self._throttled("options", lambda: list(self._ticker.options or [])),
+        )
 
     def option_chain(self, expiration: str) -> Any:
         """
