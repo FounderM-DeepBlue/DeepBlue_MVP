@@ -20,8 +20,10 @@ jobs:
 
       - name: Install dependencies
         run: |
-          pip install -r requirements.txt
-          pip install -r requirements-dev.txt
+          python -m pip install --upgrade pip setuptools wheel
+          # Allow pre-release versions for packages lacking stable releases
+          pip install --pre -r requirements.txt --no-cache-dir --timeout=60
+          pip install -r requirements-dev.txt --no-cache-dir --timeout=60
           pip install pre-commit
 
       - name: Run pre-commit hooks
@@ -46,9 +48,12 @@ jobs:
         with:
           python-version: 3.11
 
-      - name: Install security tools
+      - name: Install dependencies
         run: |
-          pip install -r requirements.txt
+          python -m pip install --upgrade pip setuptools wheel
+          # Allow pre-release versions for packages lacking stable releases
+          pip install --pre -r requirements.txt --no-cache-dir --timeout=60
+          pip install -r requirements-dev.txt --no-cache-dir --timeout=60
           pip install bandit pip-audit safety
 
       - name: Run bandit scan
@@ -76,7 +81,10 @@ jobs:
 
       - name: Install dependencies
         run: |
-          pip install -r requirements.txt
+          python -m pip install --upgrade pip setuptools wheel
+          # Allow pre-release versions for packages lacking stable releases
+          pip install --pre -r requirements.txt --no-cache-dir --timeout=60
+          pip install -r requirements-dev.txt --no-cache-dir --timeout=60
           pip install mypy types-requests types-psutil types-cryptography
 
       - name: Run mypy baseline check
@@ -109,7 +117,10 @@ jobs:
 
       - name: Install dependencies
         run: |
-          pip install -r requirements.txt
+          python -m pip install --upgrade pip setuptools wheel
+          # Allow pre-release versions for packages lacking stable releases
+          pip install --pre -r requirements.txt --no-cache-dir --timeout=60
+          pip install -r requirements-dev.txt --no-cache-dir --timeout=60
           pip install pytest pytest-cov
 
       - name: Create test directory
