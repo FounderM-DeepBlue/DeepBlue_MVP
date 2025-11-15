@@ -131,7 +131,7 @@ class ChartHandler:
                     logger.error(f"Data validation failed: {error_msg}")
                 raise ValueError(f"Invalid price data: {error_msg}")
 
-            from ...data.technical_analysis import calculate_indicators
+            from ...services.technical_analysis import calculate_indicators
 
             df_ind = calculate_indicators(df)
             set_current_df = self._resolve("set_current_df")
@@ -171,24 +171,22 @@ class ChartHandler:
             import yfinance as yf
 
             from ...config.dependencies import PLOTLY_AVAILABLE
-            from ...data.technical_analysis import (
+            from ...services.technical_analysis import (
                 calculate_indicators,
                 calculate_price_forecast,
-                get_deep_entry_price,
-                get_early_entry_price,
-                get_mid_entry_price,
             )
+            from ...services.technical_entries import compute_entry_prices
 
             if not PLOTLY_AVAILABLE:
                 raise ImportError(
                     "Plotly not available. Please install with: pip install plotly"
                 )
 
-            early_entry_price = get_early_entry_price(df_ind)
-            mid_entry_price = get_mid_entry_price(df_ind, early_entry=early_entry_price)
-            deep_entry_price = get_deep_entry_price(
-                df_ind, early_entry=early_entry_price, mid_entry=mid_entry_price
-            )
+            (
+                early_entry_price,
+                mid_entry_price,
+                deep_entry_price,
+            ) = compute_entry_prices(df_ind)
 
             last_rsi = (
                 df_ind["RSI"].iloc[-1]

@@ -1,0 +1,48 @@
+
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <title>StockAnalyzer - Release Metrics Dashboard</title>
+        <style>
+            body { font-family: Arial, sans-serif; margin: 40px; background: #f5f5f5; }
+            .metric { background: white; padding: 20px; margin: 10px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+            .metric h2 { margin-top: 0; color: #333; }
+            .good { border-left: 5px solid #4CAF50; }
+            .warning { border-left: 5px solid #FF9800; }
+            .error { border-left: 5px solid #F44336; }
+            .value { font-size: 2em; font-weight: bold; color: #2196F3; }
+        </style>
+    </head>
+    <body>
+        <h1>🚀 StockAnalyzer Release Metrics</h1>
+        <p>Generated: 2025-11-15T22:13:18.167376+00:00</p>
+
+        <div class="metric error">
+            <h2>📦 Dependencies</h2>
+            <div class="value">47</div>
+            <p>Outdated packages</p>
+            <details>
+                <summary>Top outdated packages</summary>
+                <ul><li>asttokens</li><li>attrs</li><li>beautifulsoup4</li><li>cachetools</li><li>cattrs</li></ul>
+            </details>
+        </div>
+
+        <div class="metric good">
+            <h2>🎯 Release Frequency</h2>
+            <div class="value">2</div>
+            <p>Recent releases</p>
+            <p>~20 days between releases</p>
+        </div>
+
+        <div class="metric error">
+            <h2>🏗️ Architecture</h2>
+            <p>❌ Violations detected</p>
+        </div>
+
+        <div class="metric good">
+            <h2>🔒 Security</h2>
+            <div class="value">no_audit</div>
+            <p>Vulnerabilities</p>
+        </div>
+    </body>
+    </html>

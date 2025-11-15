@@ -1,0 +1,24 @@
+{
+  "timestamp": "2025-11-15T22:13:18.167376+00:00",
+  "dependency_metrics": {
+    "outdated_count": 47,
+    "outdated_packages": [
+      "asttokens",
+      "attrs",
+      "beautifulsoup4",
+      "cachetools",
+      "cattrs"
+    ]
+  },
+  "release_metrics": {
+    "recent_releases": 2,
+    "days_between_releases": 20
+  },
+  "architecture_metrics": {
+    "violations": true,
+    "output": "Validating architectural dependencies...\nBuilding dependency graph...\n[ERROR] UI directly depends on data layer (violates separation of concerns)\n   ui.components.chart_builder -> data.technical_analysis.get_deep_entry_price\n   ui.components.chart_builder -> data.technical_analysis.get_early_entry_price\n   ui.components.chart_builder -> data.technical_analysis.get_mid_entry_price\n\nGraph stats: 67 nodes, 40 edges\n"
+  },
+  "security_metrics": {
+    "vulnerabilities": "no_audit"
+  }
+}

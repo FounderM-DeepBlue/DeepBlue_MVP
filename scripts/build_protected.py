@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """
-Build script with integrated protection measures.
+Build script for creating protected executables.
+Supports both debug and production builds.
 """
+import argparse
 import json
 import shutil
 import subprocess
@@ -9,56 +11,251 @@ import sys
 from pathlib import Path
 
 
-def build_protected_executable():
+def clean_build_dir(build_dir: Path):
+    """Clean previous build artifacts."""
+    if build_dir.exists():
+        shutil.rmtree(build_dir, ignore_errors=True)
+    build_dir.mkdir(parents=True, exist_ok=True)
+
+
+def create_production_spec():
+    """Create PyInstaller spec with protection."""
+    return """
+# -*- mode: python ; coding: utf-8 -*-
+
+block_cipher = None
+
+a = Analysis(
+    ['main.py'],
+    pathex=[],
+    binaries=[],
+    datas=[
+        ('src/config/*.json', 'config'),
+        ('src/ui/assets/*', 'ui/assets'),
+        ('README.md', '.'),
+        ('LICENSE', '.'),
+    ],
+    hiddenimports=[
+        'pandas',
+        'numpy',
+        'yfinance',
+        'flet',
+        'src.data',
+        'src.ui',
+        'src.services',
+        'src.protection',
+        'src.utils',
+    ],
+    hookspath=[],
+    hooksconfig={},
+    runtime_hooks=[],
+    excludes=[],
+    win_no_prefer_redirects=False,
+    win_private_assemblies=False,
+    cipher=block_cipher,
+    noarchive=False,
+)
+
+pyz = PYZ(a.pure, a.zipped_data, cipher=block_cipher)
+
+exe = EXE(
+    pyz,
+    a.scripts,
+    a.binaries,
+    a.zipfiles,
+    a.datas,
+    [],
+    name='StockAnalyzer',
+    debug=False,
+    bootloader_ignore_signals=False,
+    strip=False,
+    upx=True,
+    upx_exclude=[],
+    runtime_tmpdir=None,
+    console=False,
+    disable_windowed_traceback=False,
+    argv_emulation=False,
+    target_arch=None,
+    codesign_identity=None,
+    entitlements_file=None,
+    icon='src/ui/assets/icon.ico',
+    version='file_version_info.txt',
+)
+"""
+
+
+def create_version_info(version: str):
+    """Create Windows version resource file."""
+    return f"""
+VSVersionInfo(
+  ffi=FixedFileInfo(
+    filevers=({version.replace('.', ',')},0),
+    prodvers=({version.replace('.', ',')},0),
+    mask=0x3f,
+    flags=0x0,
+    OS=0x4,
+    fileType=0x1,
+    subtype=0x0,
+    date=(0, 0)
+  ),
+  kids=[
+    StringFileInfo(
+      [
+      StringTable(
+        [
+        StringStruct('CompanyName', 'HelloHyman Analytics'),
+        StringStruct('FileDescription', 'Stock Analysis Desktop Application'),
+        StringStruct('FileVersion', '{version}'),
+        StringStruct('InternalName', 'StockAnalyzer'),
+        StringStruct('LegalCopyright', 'Copyright (c) 2024 HelloHyman'),
+        StringStruct('OriginalFilename', 'StockAnalyzer.exe'),
+        StringStruct('ProductName', 'StockAnalyzer'),
+        StringStruct('ProductVersion', '{version}'),
+        StringStruct('Comments', 'Built with enterprise-grade protection')
+        ])
+      ]),
+    VarFileInfo([VarStruct('Translation', [0x409, 0x467])])
+  ]
+)
+"""
+
+
+def apply_code_protection():
+    """Apply source code protection using PyArmor (if available)."""
+    try:
+        import pyarmor  # noqa: F401
+
+        print("🔒 Applying PyArmor protection...")
+
+        # Apply pyarmor obfuscation before build
+        subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "pyarmor.cli",
+                "obfuscate",
+                "--recursive",
+                "src",
+                "--output",
+                "protected_src",
+            ],
+            check=True,
+        )
+
+        print("✅ PyArmor protection applied")
+        return True
+
+    except ImportError:
+        print("⚠️ PyArmor not installed, skipping code protection")
+        return False
+    except Exception as e:
+        print(f"❌ PyArmor protection failed: {e}")
+        return False
+
+
+def build_protected_executable(
+    production: bool = False, version: str = None, output_dir: str = "dist"
+):
     """Build executable with full protection."""
+    try:
+        from src import __version__
 
-    print("🔐 Building protected executable...")
+        default_version = __version__
+    except ImportError:
+        default_version = "2.0.0"
 
-    # Step 1: Obfuscate source code
-    print("📝 Obfuscating source code...")
-    obfuscate_source()
+    if version is None:
+        version = default_version
 
-    # Step 2: Encrypt configuration
+    build_dir = Path(output_dir)
+    clean_build_dir(build_dir)
+
+    print(f"🔨 Building StockAnalyzer v{version}")
+
+    # Create version info file
+    version_info_path = build_dir / "file_version_info.txt"
+    version_info_path.write_text(create_version_info(version))
+
+    # Create spec file
+    spec_path = build_dir / "StockAnalyzer.spec"
+    spec_content = create_production_spec()
+    spec_path.write_text(spec_content)
+
+    # Apply protection if production build
+    if production:
+        protection_applied = apply_code_protection()
+        if not protection_applied:
+            print("⚠️ Continuing without code protection")
+
+    # Step 1: Encrypt configuration
     print("🔑 Encrypting configuration...")
     encrypt_configuration()
 
-    # Step 3: Build with PyInstaller
-    print("🔨 Building executable...")
-    build_executable()
+    # Step 2: Build with PyInstaller
+    print("📦 Running PyInstaller...")
+    try:
+        import PyInstaller.__main__
 
-    # Step 4: Add runtime protection
+        PyInstaller.__main__.run(
+            [
+                str(spec_path),
+                "--distpath",
+                str(build_dir),
+                "--workpath",
+                str(build_dir / "build"),
+                "--specpath",
+                str(build_dir),
+            ]
+        )
+    except ImportError:
+        # Fallback to command line
+        subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "PyInstaller",
+                str(spec_path),
+                "--distpath",
+                str(build_dir),
+                "--workpath",
+                str(build_dir / "build"),
+                "--specpath",
+                str(build_dir),
+                "--clean",
+                "--noconfirm",
+            ],
+            check=True,
+        )
+
+    # Step 3: Add runtime protection
     print("🛡️ Adding runtime protection...")
     add_runtime_protection()
 
-    # Step 5: Generate build info
+    # Step 4: Generate build info
     print("📋 Generating build information...")
-    generate_build_info()
+    generate_build_info(version, build_dir)
 
-    print("✅ Protected executable built successfully!")
+    # Verify build
+    exe_path = build_dir / "StockAnalyzer.exe"
+    if exe_path.exists():
+        size = exe_path.stat().st_size / (1024 * 1024)
+        print(f"✅ Build successful: {exe_path} ({size:.2f} MB)")
 
+        # Create version file
+        (build_dir / "version.txt").write_text(version)
 
-def obfuscate_source():
-    """Obfuscate source code using PyArmor."""
-    try:
-        # Install PyArmor if not available
-        subprocess.run([sys.executable, "-m", "pip", "install", "pyarmor"], check=True)
+        # Copy coverage report if exists
+        coverage_report = Path("htmlcov/index.html")
+        if coverage_report.exists():
+            shutil.copytree(
+                "htmlcov", build_dir / "coverage-report", dirs_exist_ok=True
+            )
+            print("📊 Included coverage report")
 
-        # Obfuscate with super mode
-        cmd = [
-            "pyarmor",
-            "obfuscate",
-            "--recursive",
-            "--advanced",
-            "2",  # Super mode
-            "--output",
-            "dist/obfuscated",
-            "src/",
-        ]
-        subprocess.run(cmd, check=True)
-        print("✅ Source code obfuscated")
-    except subprocess.CalledProcessError as e:
-        print(f"❌ Obfuscation failed: {e}")
-        raise
+        return 0
+    else:
+        print("❌ Build failed: Executable not found")
+        return 1
 
 
 def encrypt_configuration():
@@ -76,35 +273,11 @@ def encrypt_configuration():
         raise
 
 
-def build_executable():
-    """Build executable with PyInstaller."""
-    try:
-        # Use the protection spec file
-        spec_file = Path("config/protection.spec")
-        if not spec_file.exists():
-            print("❌ Protection spec file not found")
-            raise FileNotFoundError("config/protection.spec not found")
-
-        cmd = [
-            sys.executable,
-            "-m",
-            "PyInstaller",
-            str(spec_file),
-            "--clean",
-            "--noconfirm",
-        ]
-        subprocess.run(cmd, check=True)
-        print("✅ Executable built")
-    except subprocess.CalledProcessError as e:
-        print(f"❌ Build failed: {e}")
-        raise
-
-
 def add_runtime_protection():
     """Add runtime protection measures."""
     # Copy protection modules to dist
     protection_src = Path("src/protection")
-    protection_dst = Path("dist/StockCryptoAnalyzer/protection")
+    protection_dst = Path("dist/StockAnalyzer/protection")
 
     if protection_src.exists():
         shutil.copytree(protection_src, protection_dst, dirs_exist_ok=True)
@@ -113,12 +286,13 @@ def add_runtime_protection():
         print("⚠️ Protection modules not found")
 
 
-def generate_build_info():
+def generate_build_info(version: str, build_dir: Path):
     """Generate build information file."""
     try:
         import datetime
 
         build_info = {
+            "version": version,
             "build_date": datetime.datetime.now().isoformat(),
             "python_version": sys.version.split()[0],
             "build_type": "protected",
@@ -143,7 +317,7 @@ def generate_build_info():
             build_info["pyinstaller_version"] = "unknown"
 
         # Save build info
-        build_info_file = Path("dist/StockCryptoAnalyzer/BUILD_INFO.json")
+        build_info_file = build_dir / "BUILD_INFO.json"
         with open(build_info_file, "w") as f:
             json.dump(build_info, f, indent=2)
 
@@ -152,5 +326,33 @@ def generate_build_info():
         print(f"⚠️ Build info generation failed: {e}")
 
 
+def main():
+    parser = argparse.ArgumentParser(description="Build protected executable")
+    parser.add_argument(
+        "--production", action="store_true", help="Production build with obfuscation"
+    )
+    parser.add_argument("--version", type=str, default=None, help="Version number")
+    parser.add_argument(
+        "--output-dir", type=str, default="dist", help="Output directory"
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Show what would be done without doing it",
+    )
+
+    args = parser.parse_args()
+
+    if args.dry_run:
+        print(f"Would build {'production' if args.production else 'debug'} executable")
+        if args.version:
+            print(f"Version: {args.version}")
+        return 0
+
+    return build_protected_executable(
+        production=args.production, version=args.version, output_dir=args.output_dir
+    )
+
+
 if __name__ == "__main__":
-    build_protected_executable()
+    sys.exit(main())

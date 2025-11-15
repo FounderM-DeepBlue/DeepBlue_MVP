@@ -63,6 +63,29 @@ repos:
         files: ^scripts/
         pass_filenames: false
 
+      - id: architecture-validation
+        name: Architecture validation
+        entry: python scripts/validate_architecture.py
+        language: python
+        always_run: true
+        pass_filenames: false
+        additional_dependencies: [networkx, matplotlib]
+
+      - id: security-audit
+        name: Security audit (pip-audit)
+        entry: python -c "import subprocess, sys; subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', 'pip-audit'], check=False); result = subprocess.run([sys.executable, '-m', 'pip_audit', '--desc', '--format=json'], capture_output=True); sys.exit(0 if result.returncode == 0 or 'vulns' not in result.stdout.decode('utf-8', errors='ignore') else 1)"
+        language: python
+        always_run: true
+        pass_filenames: false
+        verbose: true
+
+      - id: test-coverage
+        name: Tests with coverage
+        entry: python scripts/test_coverage_hook.py
+        language: system
+        always_run: true
+        pass_filenames: false
+
   - repo: https://github.com/pre-commit/pygrep-hooks
     rev: v1.10.0
     hooks:

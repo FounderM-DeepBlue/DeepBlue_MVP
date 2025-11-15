@@ -1,0 +1,100 @@
+version: 2
+
+# Python dependencies
+updates:
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+      timezone: "America/New_York"
+    open-pull-requests-limit: 15
+    reviewers:
+      - "HelloHyman"
+    assignees:
+      - "HelloHyman"
+    labels:
+      - "dependencies"
+      - "security"
+      - "automated"
+
+    # Security-focused configuration
+    security-updates-only: false  # Set to true in stable branches
+    target-branch: "main"
+
+    # Group updates to reduce PR noise
+    groups:
+      # Security critical updates (always separate)
+      security:
+        update-types: ["security"]
+        patterns:
+          - "cryptography*"
+          - "certifi*"
+          - "requests*"
+          - "urllib3*"
+
+      # Non-breaking updates (batch together)
+      minor-patch:
+        update-types: ["minor", "patch"]
+        exclude-patterns:
+          - "flet*"  # UI framework needs manual testing
+          - "pandas*"  # Critical for data integrity
+          - "numpy*"
+
+      # Development dependencies
+      dev-dependencies:
+        dependency-type: "development"
+        update-types: ["minor", "patch"]
+
+    # Prevent breaking changes in critical packages
+    ignore:
+      - dependency-name: "flet"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "pandas"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "numpy"
+        update-types: ["version-update:semver-major"]
+
+      # Ignore pre-release versions
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+        versions: ["*-alpha", "*-beta", "*-rc*"]
+
+    # Auto-approve low-risk updates
+    automerged-updates:
+      - match:
+          dependency-type: "development"
+          update-type: "minor"
+      - match:
+          dependency-type: "development"
+          update-type: "patch"
+      - match:
+          dependency-name: "pytest*"
+          update-type: "minor"
+
+    # Custom commit messages
+    commit-message:
+      prefix: "deps"
+      prefix-development: "deps(dev)"
+      include: "scope"
+
+# GitHub Actions dependencies
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    labels:
+      - "ci/cd"
+      - "dependencies"
+    commit-message:
+      prefix: "ci"
+
+# Docker (if you add containerization)
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    labels:
+      - "dependencies"
+      - "docker"
