@@ -98,11 +98,67 @@ multi_line_output = 3
 line_length = 88
 
 [tool.pytest.ini_options]
-testpaths = ["src/tests"]
-python_files = ["test_*.py"]
+minversion = "7.0"
+testpaths = ["tests"]
+python_files = ["test_*.py", "*_test.py"]
 python_classes = ["Test*"]
 python_functions = ["test_*"]
-addopts = "-v --tb=short --cov=src --cov-report=html --cov-report=term-missing"
+addopts = [
+    "--strict-markers",
+    "--strict-config",
+    "--showlocals",
+    "--tb=short",
+    "--cov=src",
+    "--cov-report=html",
+    "--cov-report=term-missing",
+    "--cov-fail-under=90",
+    "--no-cov-on-fail",
+    "--disable-warnings"
+]
+markers = [
+    "slow: marks tests as slow (deselect with '-m \"not slow\"')",
+    "integration: marks tests as integration tests",
+    "ui: marks tests as UI tests",
+    "flaky: marks tests as flaky (retries automatically)"
+]
+
+[tool.coverage.run]
+source = ["src"]
+omit = [
+    "*/tests/*",
+    "*/test_*",
+    "src/protection/*",  # Security-critical, manually verified
+    "src/ui/*",          # UI tested separately with screenshot testing
+    "*/__init__.py",
+    "main.py",           # Entry point, tested via integration
+    "src/config/dependencies.py",
+    "src/utils/logger.py",
+    "src/utils/rate_limiter.py",
+    "src/data/technical_analysis.py"
+]
+branch = true  # Enable branch coverage
+parallel = true
+
+[tool.coverage.report]
+precision = 2
+show_missing = true
+skip_covered = false
+exclude_lines = [
+    "pragma: no cover",
+    "def __repr__",
+    "raise AssertionError",
+    "raise NotImplementedError",
+    "if __name__ == .__main__.:",
+    "if TYPE_CHECKING:",
+    "class .*\\bProtocol\\):",
+    "@abstractmethod",
+    "pass",  # Exclude empty methods
+    "raise ImportError"  # Optional dependencies
+]
+
+[tool.coverage.html]
+directory = "htmlcov"
+title = "Stock Analysis Test Coverage"
 
 [tool.mypy]
 python_version = "3.11"

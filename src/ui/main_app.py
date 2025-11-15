@@ -13,6 +13,7 @@ import pandas as pd
 
 from ..utils.cache import DataCache
 from ..utils.logger import setup_logger
+import sys
 from .components import (
     ChartBuilder,
     ChartLegend,
@@ -536,8 +537,10 @@ class MainAppModule:
             elif self.options_data and "error" in self.options_data:
                 summary += f"\n📈 Options Analysis: {self.options_data['error']}\n"
 
-            # Print to console
-            print(summary)
+            # Print to console safely (avoid UnicodeEncodeError on cp1252)
+            encoding = getattr(sys.stdout, "encoding", "utf-8") or "utf-8"
+            safe_summary = summary.encode(encoding, errors="replace").decode(encoding, errors="replace")
+            print(safe_summary)
 
 
 StockAnalyzerApp = MainAppModule.StockAnalyzerApp

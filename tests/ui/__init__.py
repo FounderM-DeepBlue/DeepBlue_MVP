@@ -1,0 +1,4 @@
+"""
+UI component tests.
+"""
+
