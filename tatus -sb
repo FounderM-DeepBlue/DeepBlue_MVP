@@ -1,0 +1,78 @@
+[1mdiff --git a/src/data/options_analysis.py b/src/data/options_analysis.py[m
+[1mindex 7513693..c8614da 100644[m
+[1m--- a/src/data/options_analysis.py[m
+[1m+++ b/src/data/options_analysis.py[m
+[36m@@ -1,5 +1,9 @@[m
+ """[m
+[31m-Options analysis functions for stock evaluation[m
+[32m+[m[32mOptions analysis functions for stock evaluation.[m
+[32m+[m
+[32m+[m[32mDetermines two LEAPS expirations dynamically:[m
+[32m+[m[32m    • ``mid_term``  – nearest expiration ~7 months from today.[m
+[32m+[m[32m    • ``long_term`` – nearest expiration ~25 months from today.[m
+ """[m
+ [m
+ import pandas as pd[m
+[36m@@ -49,15 +53,22 @@[m [mdef evaluate_options(ticker_symbol: str, current_price: float, high_52: Optional[m
+         except Exception:[m
+             continue[m
+ [m
+[31m-    # Separate expirations into those in the current year and next year[m
+[31m-    current_year = datetime.today().year[m
+[31m-    current_year_exps = [exp for exp, dt in exp_dates if dt.year == current_year][m
+[31m-    next_year_exps = [exp for exp, dt in exp_dates if dt.year == current_year + 1][m
+[32m+[m[32m    now = pd.Timestamp.now().normalize()[m
+[32m+[m
+[32m+[m[32m    targets = {[m
+[32m+[m[32m        "mid_term": now + pd.DateOffset(months=7),[m
+[32m+[m[32m        "long_term": now + pd.DateOffset(months=25),[m
+[32m+[m[32m    }[m
+ [m
+[31m-    # Choose the expiration nearest the end of the current year (if available)[m
+[31m-    exp_current = max(current_year_exps) if current_year_exps else None[m
+[31m-    # Choose the first expiration in the new year (if available)[m
+[31m-    exp_next = max(next_year_exps) if next_year_exps else None[m
+[32m+[m[32m    def _closest_expiration([m
+[32m+[m[32m        candidates: list[tuple[str, pd.Timestamp]], target: pd.Timestamp[m
+[32m+[m[32m    ) -> Optional[str]:[m
+[32m+[m[32m        if not candidates:[m
+[32m+[m[32m            return None[m
+[32m+[m[32m        future = [pair for pair in candidates if pair[1] >= target][m
+[32m+[m[32m        pool = future if future else candidates[m
+[32m+[m[32m        match = min(pool, key=lambda pair: abs(pair[1] - target))[m
+[32m+[m[32m        return match[0][m
+ [m
+     result = {[m
+         "current_price": current_price,[m
+[36m@@ -122,16 +133,20 @@[m [mdef evaluate_options(ticker_symbol: str, current_price: float, high_52: Optional[m
+                 "count": 0[m
+             }[m
+ [m
+[31m-    if exp_current:[m
+[31m-        result["expirations"]["current_year"] = {"expiration": exp_current}[m
+[31m-        process_expiration(exp_current)[m
+[31m-    else:[m
+[31m-        result["expirations"]["current_year"] = {"error": "No expiration dates available in the current year."}[m
+[31m-[m
+[31m-    if exp_next:[m
+[31m-        result["expirations"]["next_year"] = {"expiration": exp_next}[m
+[31m-        process_expiration(exp_next)[m
+[31m-    else:[m
+[31m-        result["expirations"]["next_year"] = {"error": "No expiration dates available in the new year."}[m
+[32m+[m[32m    selected_expirations: Dict[str, Optional[str]] = {[m
+[32m+[m[32m        key: _closest_expiration(exp_dates, target)[m
+[32m+[m[32m        for key, target in targets.items()[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    for key, expiration in selected_expirations.items():[m
+[32m+[m[32m        if expiration:[m
+[32m+[m[32m            result["expirations"][key] = {"expiration": expiration}[m
+[32m+[m[32m            process_expiration(expiration)[m
+[32m+[m[32m        else:[m
+[32m+[m[32m            result["expirations"][key] = {[m
+[32m+[m[32m                "error": f"No expiration dates available near {targets[key].date()}.",[m
+[32m+[m[32m                "options": [],[m
+[32m+[m[32m                "count": 0,[m
+[32m+[m[32m            }[m
+ [m
+     return result[m

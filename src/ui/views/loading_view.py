@@ -29,7 +29,9 @@ class LoadingView:
             content=ft.Column(
                 [
                     ft.Container(height=100),
-                    ft.ProgressRing(width=50, height=50, stroke_width=4, color=ft.Colors.BLUE_600),
+                    ft.ProgressRing(
+                        width=50, height=50, stroke_width=4, color=ft.Colors.BLUE_600
+                    ),
                     ft.Container(height=20),
                     ft.Text(
                         f"Analyzing {symbol.upper()}...",
@@ -56,7 +58,9 @@ class LoadingView:
 
         if self.loading_text is None:
             if self.logger:
-                self.logger.warning("Loading text not initialized; cannot start animation")
+                self.logger.warning(
+                    "Loading text not initialized; cannot start animation"
+                )
             return
 
         loading_messages = [
@@ -69,6 +73,7 @@ class LoadingView:
 
         def animate_loading() -> None:
             import time
+
             for message in loading_messages:
                 self.loading_text.value = message
                 self.page.update()
@@ -77,4 +82,3 @@ class LoadingView:
         import threading
 
         threading.Thread(target=animate_loading, daemon=True).start()
-

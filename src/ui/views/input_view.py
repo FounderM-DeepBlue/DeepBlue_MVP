@@ -16,7 +16,9 @@ class InputView:
         self.symbol_field: Optional[ft.TextField] = None
         self.analyze_button: Optional[ft.ElevatedButton] = None
 
-    def create_view(self, on_analyze: Callable[[Optional[ft.Control]], None]) -> ft.Container:
+    def create_view(
+        self, on_analyze: Callable[[Optional[ft.Control]], None]
+    ) -> ft.Container:
         """Create the input screen container and wire callbacks."""
 
         self.symbol_field = ft.TextField(
@@ -74,4 +76,3 @@ class InputView:
             alignment=ft.alignment.center,
             expand=True,
         )
-

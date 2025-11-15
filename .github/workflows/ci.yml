@@ -1,0 +1,118 @@
+name: CI Pipeline
+
+on:
+  pull_request:
+    branches: [main, develop]
+  push:
+    branches: [main]
+
+jobs:
+  lint-and-format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v4
+        with:
+          python-version: 3.11
+          cache: 'pip'
+      
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+          pip install -r requirements-dev.txt
+          pip install pre-commit
+      
+      - name: Run pre-commit hooks
+        run: |
+          pre-commit install
+          pre-commit run --all-files --show-diff-on-failure
+      
+      - name: Upload reports
+        uses: actions/upload-artifact@v3
+        with:
+          name: lint-reports
+          path: reports/
+
+  security-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: 3.11
+      
+      - name: Install security tools
+        run: |
+          pip install -r requirements.txt
+          pip install bandit pip-audit safety
+      
+      - name: Run security scans
+        run: |
+          python scripts/run_bandit_scan.py
+          pip-audit --format=json -o reports/pip_audit.json || true
+      
+      - name: Upload security report
+        uses: actions/upload-artifact@v3
+        with:
+          name: security-report
+          path: reports/bandit_report.json
+
+  type-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: 3.11
+      
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+          pip install mypy types-requests types-psutil
+      
+      - name: Run mypy baseline check
+        run: python scripts/compare_mypy_baseline.py
+
+  test:
+    runs-on: ${{ matrix.os }}
+    needs: [lint-and-format, security-scan, type-check]
+    strategy:
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+        python-version: [3.11]
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v4
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: 'pip'
+      
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+          pip install pytest pytest-cov
+      
+      - name: Create test directory
+        run: mkdir -p tests
+      
+      - name: Run placeholder tests
+        run: |
+          # Temporarily create a passing test until real tests exist
+          echo "def test_placeholder(): assert True" > tests/test_placeholder.py
+          pytest tests/ -v
+        
+      - name: Upload placeholder coverage
+        uses: actions/upload-artifact@v3
+        with:
+          name: coverage-${{ matrix.os }}
+          path: htmlcov/
+

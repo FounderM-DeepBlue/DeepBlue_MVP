@@ -7,6 +7,7 @@ from typing import Any
 
 import flet as ft
 
+
 @dataclass
 class StockInfoResult:
     """Result bundle returned by `StockInfoDisplay` rendering."""
@@ -121,7 +122,8 @@ class StockInfoDisplay:
         if not isinstance(info, dict):
             if self.logger:
                 self.logger.warning(
-                    "Stock info returned non-dict type %s; attempting conversion", type(info)
+                    "Stock info returned non-dict type %s; attempting conversion",
+                    type(info),
                 )
             if hasattr(info, "__dict__"):
                 info = dict(info.__dict__)
@@ -208,8 +210,12 @@ P/E Ratio: {info.get('trailingPE', 0):.4f}
             basic_info_card = self._build_basic_info_card(symbol, info)
         except AttributeError as exc:
             if self.logger:
-                self.logger.error("UI component error while building stock info: %s", exc)
-            basic_info_card = self._build_error_card(symbol, "UI component error", ft.Colors.ORANGE)
+                self.logger.error(
+                    "UI component error while building stock info: %s", exc
+                )
+            basic_info_card = self._build_error_card(
+                symbol, "UI component error", ft.Colors.ORANGE
+            )
         except Exception as exc:  # pragma: no cover - defensive UI fallback
             if self.logger:
                 self.logger.exception("Error displaying stock info: %s", exc)
@@ -245,4 +251,3 @@ P/E Ratio: {info.get('trailingPE', 0):.4f}
             options_card=options_card,
             analysis_row=analysis_row,
         )
-

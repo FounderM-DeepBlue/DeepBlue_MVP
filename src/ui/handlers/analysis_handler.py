@@ -174,7 +174,9 @@ class AnalysisHandler:
     # Error handling
     # ------------------------------------------------------------------
 
-    def _handle_fetch_error(self, message: str, symbol: str, is_critical: bool = False) -> None:
+    def _handle_fetch_error(
+        self, message: str, symbol: str, is_critical: bool = False
+    ) -> None:
         if self.logger:
             level = "Critical" if is_critical else "Warning"
             self.logger.error(

@@ -4,13 +4,16 @@ from __future__ import annotations
 
 from typing import Any, Dict, Optional
 
-import pandas as pd
 import flet as ft
+import pandas as pd
+
 
 class OptionsCard:
     """Render the options analysis section inside a provided card."""
 
-    def __init__(self, page: ft.Page, card: ft.Card, logger: Optional[Any] = None) -> None:
+    def __init__(
+        self, page: ft.Page, card: ft.Card, logger: Optional[Any] = None
+    ) -> None:
         self.page = page
         self.card = card
         self.logger = logger
@@ -54,11 +57,15 @@ class OptionsCard:
 
         if body_container is None:
             if self.logger:
-                self.logger.warning("Options card body container missing; skipping update")
+                self.logger.warning(
+                    "Options card body container missing; skipping update"
+                )
             return
 
         if not options_data:
-            self._set_message("Options analysis data not available", ft.Colors.ORANGE, body_container)
+            self._set_message(
+                "Options analysis data not available", ft.Colors.ORANGE, body_container
+            )
             return
 
         if "error" in options_data:
@@ -150,8 +157,12 @@ class OptionsCard:
 
         except Exception as exc:  # pragma: no cover - UI fallback
             if self.logger:
-                self.logger.exception("Failed to update options card for %s: %s", ticker, exc)
-            self._set_message("Error rendering options analysis", ft.Colors.RED, body_container)
+                self.logger.exception(
+                    "Failed to update options card for %s: %s", ticker, exc
+                )
+            self._set_message(
+                "Error rendering options analysis", ft.Colors.RED, body_container
+            )
 
     def _set_message(
         self,
@@ -182,7 +193,9 @@ class OptionsCard:
                     color=ft.Colors.ORANGE_600,
                     expand=True,
                 ),
-                ft.ProgressRing(width=20, height=20, stroke_width=2, color=ft.Colors.ORANGE_600),
+                ft.ProgressRing(
+                    width=20, height=20, stroke_width=2, color=ft.Colors.ORANGE_600
+                ),
             ],
             alignment=ft.MainAxisAlignment.CENTER,
         )
@@ -212,7 +225,9 @@ class OptionsCard:
                 bias = (
                     "Bullish"
                     if predicted_price > current_price
-                    else "Bearish" if predicted_price < current_price else "Neutral"
+                    else "Bearish"
+                    if predicted_price < current_price
+                    else "Neutral"
                 )
 
         bias_colors = {
@@ -235,7 +250,9 @@ class OptionsCard:
                     max_lines=1,
                 ),
                 ft.Container(width=6),
-                ft.Text("🔮 Forecast:", size=11, color=ft.Colors.GREY_600, no_wrap=False),
+                ft.Text(
+                    "🔮 Forecast:", size=11, color=ft.Colors.GREY_600, no_wrap=False
+                ),
                 ft.Text(
                     f"${predicted_price:.2f}",
                     size=14,
@@ -251,7 +268,9 @@ class OptionsCard:
                     f"{price_change_pct:+.1f}%",
                     size=14,
                     weight=ft.FontWeight.BOLD,
-                    color=ft.Colors.GREEN_600 if price_change_pct > 0 else ft.Colors.RED_600,
+                    color=ft.Colors.GREEN_600
+                    if price_change_pct > 0
+                    else ft.Colors.RED_600,
                     no_wrap=False,
                     overflow=ft.TextOverflow.ELLIPSIS,
                     max_lines=1,
@@ -356,7 +375,9 @@ class OptionsCard:
                 wrap=False,
                 tight=True,
             )
-            exp_content.extend([header_row, ft.Container(height=1, bgcolor=ft.Colors.GREY_400)])
+            exp_content.extend(
+                [header_row, ft.Container(height=1, bgcolor=ft.Colors.GREY_400)]
+            )
 
             for option in options:
                 strike = option.get("strike", 0)
@@ -366,7 +387,9 @@ class OptionsCard:
                 open_interest = option.get("openInterest", 0)
                 volume = option.get("volume", 0)
                 strike_color = (
-                    ft.Colors.GREEN_700 if strike <= current_price else ft.Colors.BLUE_700
+                    ft.Colors.GREEN_700
+                    if strike <= current_price
+                    else ft.Colors.BLUE_700
                 )
 
                 def _cell(
@@ -393,7 +416,11 @@ class OptionsCard:
 
                 option_row = ft.Row(
                     [
-                        _cell(f"${strike:.0f}", color=strike_color, weight=ft.FontWeight.BOLD),
+                        _cell(
+                            f"${strike:.0f}",
+                            color=strike_color,
+                            weight=ft.FontWeight.BOLD,
+                        ),
                         _cell(f"${bid:.2f}"),
                         _cell(f"${ask:.2f}"),
                         _cell(
@@ -401,7 +428,9 @@ class OptionsCard:
                             color=ft.Colors.ORANGE_700,
                         ),
                         _cell(
-                            f"{int(open_interest):,}" if open_interest and open_interest > 0 else "0",
+                            f"{int(open_interest):,}"
+                            if open_interest and open_interest > 0
+                            else "0",
                             width=70,
                             color=ft.Colors.BLUE_700,
                         ),
@@ -465,4 +494,3 @@ class OptionsCard:
             )
 
         return leaps_found, controls
-

@@ -83,9 +83,7 @@ class ChartBuilder:
             else np.nan
         )
         last_rsi = (
-            df_ind["RSI"].iloc[-1]
-            if "RSI" in df_ind and not df_ind.empty
-            else np.nan
+            df_ind["RSI"].iloc[-1] if "RSI" in df_ind and not df_ind.empty else np.nan
         )
         current_price = df_ind["Close"].iloc[-1]
 
@@ -140,7 +138,9 @@ class ChartBuilder:
         for ma in mav_list:
             color = ma_color_map.get(ma, "#FF9F43")
             ma_data = ma_data_dict[ma]
-            hover_template = f"<b>%{{x}}</b><br>{ma}-day MA: $%{{y:.2f}}<br><extra></extra>"
+            hover_template = (
+                f"<b>%{{x}}</b><br>{ma}-day MA: $%{{y:.2f}}<br><extra></extra>"
+            )
 
             fig.add_trace(
                 go.Scatter(
@@ -274,7 +274,9 @@ class ChartBuilder:
         chart_height = 800
 
         try:
-            img_bytes = pio.to_image(fig, format="png", width=chart_width, height=chart_height, scale=1)
+            img_bytes = pio.to_image(
+                fig, format="png", width=chart_width, height=chart_height, scale=1
+            )
             chart_image = base64.b64encode(img_bytes).decode()
         except Exception as exc:  # pragma: no cover - delegated to caller for handling
             if logger:
@@ -312,4 +314,3 @@ class ChartBuilder:
             chart_cache_timestamp.pop(key, None)
 
         return chart_image
-

@@ -129,7 +129,9 @@ class ResultsView:
                         ft.Container(height=10),
                         ft.Text("Moving Averages:", size=14, weight=ft.FontWeight.BOLD),
                         ft.Row(
-                            controls=[checkbox for checkbox in self.ma_checkboxes.values()],
+                            controls=[
+                                checkbox for checkbox in self.ma_checkboxes.values()
+                            ],
                             spacing=10,
                         ),
                     ],
@@ -183,4 +185,3 @@ class ResultsView:
             expand=True,
         )
         return self.chart_card
-
