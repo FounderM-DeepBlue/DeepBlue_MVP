@@ -10,4 +10,3 @@ python -m mypy src
 python scripts/run_bandit_scan.py
 
 echo "Pre-push checks passed."
-
