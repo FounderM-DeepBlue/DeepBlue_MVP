@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from typing import Any, Dict, Optional
 import inspect
+from typing import Any, Dict, Optional
 
 import flet as ft
 
@@ -100,8 +100,9 @@ class ChartHandler:
             df = data_cache.get(current_symbol, period)
 
             if df is None:
-                from ...config.dependencies import YFINANCE_AVAILABLE
                 import yfinance as yf
+
+                from ...config.dependencies import YFINANCE_AVAILABLE
                 from ...utils.exceptions import StockDataError
 
                 if not YFINANCE_AVAILABLE:
@@ -143,7 +144,9 @@ class ChartHandler:
                 except RuntimeError as exc:
                     logger = self._resolve("logger")
                     if logger:
-                        logger.warning("Unable to schedule chart success callback: %s", exc)
+                        logger.warning(
+                            "Unable to schedule chart success callback: %s", exc
+                        )
 
         except Exception as exc:  # pragma: no cover - UI callback
             error_msg = str(exc)
@@ -163,6 +166,9 @@ class ChartHandler:
     def _on_chart_success(self, df_ind, period: str) -> None:
         """Render chart artefacts and refresh dependent UI pieces."""
         try:
+            import numpy as np
+            import yfinance as yf
+
             from ...config.dependencies import PLOTLY_AVAILABLE
             from ...data.technical_analysis import (
                 calculate_indicators,
@@ -171,11 +177,11 @@ class ChartHandler:
                 get_early_entry_price,
                 get_mid_entry_price,
             )
-            import numpy as np
-            import yfinance as yf
 
             if not PLOTLY_AVAILABLE:
-                raise ImportError("Plotly not available. Please install with: pip install plotly")
+                raise ImportError(
+                    "Plotly not available. Please install with: pip install plotly"
+                )
 
             early_entry_price = get_early_entry_price(df_ind)
             mid_entry_price = get_mid_entry_price(df_ind, early_entry=early_entry_price)
@@ -183,16 +189,6 @@ class ChartHandler:
                 df_ind, early_entry=early_entry_price, mid_entry=mid_entry_price
             )
 
-            last_support = (
-                df_ind["Support"].iloc[-1]
-                if "Support" in df_ind and not df_ind.empty
-                else np.nan
-            )
-            last_resistance = (
-                df_ind["Resistance"].iloc[-1]
-                if "Resistance" in df_ind and not df_ind.empty
-                else np.nan
-            )
             last_rsi = (
                 df_ind["RSI"].iloc[-1]
                 if "RSI" in df_ind and not df_ind.empty
@@ -206,9 +202,8 @@ class ChartHandler:
             set_forecast_data = self._resolve("set_forecast_data")
             set_last_forecast_key = self._resolve("set_last_forecast_key")
 
-            if (
-                set_forecast_data
-                and (forecast_data is None or last_forecast_key != forecast_cache_key)
+            if set_forecast_data and (
+                forecast_data is None or last_forecast_key != forecast_cache_key
             ):
                 print(
                     f"Calculating price forecast for {self._resolve('current_symbol')} (always using 2y data)..."
@@ -222,14 +217,18 @@ class ChartHandler:
                     forecast_result = calculate_price_forecast(df_2y_ind)
                     print(f"Forecast calculated (2y data): {forecast_result}")
                 else:
-                    print("Could not fetch 2y data for forecast, using current timeframe data")
+                    print(
+                        "Could not fetch 2y data for forecast, using current timeframe data"
+                    )
                     forecast_result = calculate_price_forecast(df_ind)
 
                 set_forecast_data(forecast_result)
                 if set_last_forecast_key:
                     set_last_forecast_key(forecast_cache_key)
             else:
-                print(f"Using cached forecast data for {self._resolve('current_symbol')}")
+                print(
+                    f"Using cached forecast data for {self._resolve('current_symbol')}"
+                )
 
             print("Creating Plotly chart...")
             chart_image = self.chart_builder.create_chart(df_ind)
@@ -268,7 +267,9 @@ class ChartHandler:
             if show_analysis_summary:
                 print("Showing analysis summary...")
                 try:
-                    show_analysis_summary(df_ind, current_price, last_rsi, early_entry_price)
+                    show_analysis_summary(
+                        df_ind, current_price, last_rsi, early_entry_price
+                    )
                     print("Analysis summary shown!")
                 except Exception as summary_error:  # pragma: no cover - UI logging
                     print(f"ERROR in show_analysis_summary: {summary_error}")
@@ -324,4 +325,3 @@ class ChartHandler:
 
         if page is not None:
             page.update()
-
