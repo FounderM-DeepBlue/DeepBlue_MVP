@@ -1,5 +1,9 @@
 """
-Options analysis functions for stock evaluation
+Options analysis functions for stock evaluation.
+
+Determines two LEAPS expirations dynamically:
+    • ``mid_term``  – nearest expiration ~7 months from today.
+    • ``long_term`` – nearest expiration ~25 months from today.
 """
 
 import pandas as pd
@@ -49,15 +53,22 @@ def evaluate_options(ticker_symbol: str, current_price: float, high_52: Optional
         except Exception:
             continue
 
-    # Separate expirations into those in the current year and next year
-    current_year = datetime.today().year
-    current_year_exps = [exp for exp, dt in exp_dates if dt.year == current_year]
-    next_year_exps = [exp for exp, dt in exp_dates if dt.year == current_year + 1]
+    now = pd.Timestamp.now().normalize()
 
-    # Choose the expiration nearest the end of the current year (if available)
-    exp_current = max(current_year_exps) if current_year_exps else None
-    # Choose the first expiration in the new year (if available)
-    exp_next = max(next_year_exps) if next_year_exps else None
+    targets = {
+        "mid_term": now + pd.DateOffset(months=7),
+        "long_term": now + pd.DateOffset(months=25),
+    }
+
+    def _closest_expiration(
+        candidates: list[tuple[str, pd.Timestamp]], target: pd.Timestamp
+    ) -> Optional[str]:
+        if not candidates:
+            return None
+        future = [pair for pair in candidates if pair[1] >= target]
+        pool = future if future else candidates
+        match = min(pool, key=lambda pair: abs(pair[1] - target))
+        return match[0]
 
     result = {
         "current_price": current_price,
@@ -122,16 +133,20 @@ def evaluate_options(ticker_symbol: str, current_price: float, high_52: Optional
                 "count": 0
             }
 
-    if exp_current:
-        result["expirations"]["current_year"] = {"expiration": exp_current}
-        process_expiration(exp_current)
-    else:
-        result["expirations"]["current_year"] = {"error": "No expiration dates available in the current year."}
+    selected_expirations: Dict[str, Optional[str]] = {
+        key: _closest_expiration(exp_dates, target)
+        for key, target in targets.items()
+    }
 
-    if exp_next:
-        result["expirations"]["next_year"] = {"expiration": exp_next}
-        process_expiration(exp_next)
-    else:
-        result["expirations"]["next_year"] = {"error": "No expiration dates available in the new year."}
+    for key, expiration in selected_expirations.items():
+        if expiration:
+            result["expirations"][key] = {"expiration": expiration}
+            process_expiration(expiration)
+        else:
+            result["expirations"][key] = {
+                "error": f"No expiration dates available near {targets[key].date()}.",
+                "options": [],
+                "count": 0,
+            }
 
     return result

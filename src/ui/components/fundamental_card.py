@@ -15,6 +15,28 @@ class FundamentalCard:
         self.card = card
         self.logger = logger
 
+    def _body_container(self) -> Optional[ft.Container]:
+        if not self.card or not self.card.content or not self.card.content.content:
+            return None
+
+        column = self.card.content.content
+        controls = list(getattr(column, "controls", []))
+
+        if len(controls) < 3:
+            placeholder = ft.Container(expand=True)
+            while len(controls) < 2:
+                controls.append(ft.Container())
+            controls.append(placeholder)
+            column.controls = controls
+            return placeholder
+
+        body = controls[2]
+        if not isinstance(body, ft.Container):
+            body = ft.Container(expand=True)
+            controls[2] = body
+            column.controls = controls
+        return body
+
     def update(
         self,
         fundamental_data: Optional[Dict[str, Any]],
@@ -28,15 +50,21 @@ class FundamentalCard:
                 self.logger.warning("Fundamental card not initialized; skipping update")
             return
 
+        body_container = self._body_container()
+
         if not fundamental_data or not fundamental_score:
             if self.logger:
                 self.logger.info("Missing fundamental data or score; clearing card content")
-            self.card.content.content.controls[1] = ft.Text(
-                "Fundamental analysis data not available",
-                size=12,
-                color=ft.Colors.ORANGE,
-            )
-            self.page.update()
+            if body_container is not None:
+                body_container.content = ft.Text(
+                    "Fundamental analysis data not available",
+                    size=12,
+                    color=ft.Colors.ORANGE,
+                    no_wrap=False,
+                    overflow=ft.TextOverflow.ELLIPSIS,
+                    max_lines=4,
+                )
+                self.page.update()
             return
 
         pillars_content: list[ft.Control] = []
@@ -51,6 +79,9 @@ class FundamentalCard:
                 color=ft.Colors.GREEN_600
                 if overall_score == "PASS"
                 else ft.Colors.RED_600,
+                no_wrap=False,
+                overflow=ft.TextOverflow.ELLIPSIS,
+                max_lines=2,
             )
         )
         pillars_content.append(ft.Divider(height=1))
@@ -67,6 +98,9 @@ class FundamentalCard:
                     f"{status_icon} {pillar_name.replace('_', ' ').title()}: {details}",
                     size=12,
                     color=status_color,
+                    no_wrap=False,
+                    overflow=ft.TextOverflow.ELLIPSIS,
+                    max_lines=3,
                 )
             )
 
@@ -80,6 +114,9 @@ class FundamentalCard:
                     size=14,
                     weight=ft.FontWeight.BOLD,
                     color=ft.Colors.GREEN_700,
+                    no_wrap=False,
+                    overflow=ft.TextOverflow.ELLIPSIS,
+                    max_lines=2,
                 )
             )
 
@@ -92,6 +129,9 @@ class FundamentalCard:
                     size=14,
                     weight=ft.FontWeight.BOLD,
                     color=ft.Colors.BLUE_700,
+                    no_wrap=False,
+                    overflow=ft.TextOverflow.ELLIPSIS,
+                    max_lines=2,
                 )
             )
 
@@ -101,27 +141,44 @@ class FundamentalCard:
                     f"📅 Upcoming Earnings: {earnings_date}",
                     size=14,
                     color=ft.Colors.PURPLE_700,
+                    no_wrap=False,
+                    overflow=ft.TextOverflow.ELLIPSIS,
+                    max_lines=2,
                 )
             )
 
-        analysis_content = ft.Row(
+        analysis_content = ft.ResponsiveRow(
             controls=[
                 ft.Container(
-                    content=ft.Column(pillars_content, spacing=8, scroll=ft.ScrollMode.ADAPTIVE),
-                    expand=True,
+                    content=ft.Column(
+                        pillars_content,
+                        spacing=8,
+                        tight=True,
+                        scroll=ft.ScrollMode.ADAPTIVE,
+                    ),
                     padding=10,
+                    col={"xs": 12, "md": 6},
+                    expand=True,
                 ),
                 ft.Container(
-                    content=ft.Column(metrics_content, spacing=8, scroll=ft.ScrollMode.ADAPTIVE),
-                    expand=True,
+                    content=ft.Column(
+                        metrics_content,
+                        spacing=8,
+                        tight=True,
+                        scroll=ft.ScrollMode.ADAPTIVE,
+                    ),
                     padding=10,
+                    col={"xs": 12, "md": 6},
+                    expand=True,
                 ),
             ],
+            run_spacing=10,
             spacing=10,
         )
 
         try:
-            self.card.content.content.controls[1] = analysis_content
+            if body_container is not None:
+                body_container.content = analysis_content
             self.page.update()
         except Exception as exc:  # pragma: no cover - UI fallback
             if self.logger:

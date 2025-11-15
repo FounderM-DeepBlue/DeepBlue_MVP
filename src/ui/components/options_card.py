@@ -7,9 +7,6 @@ from typing import Any, Dict, Optional
 import pandas as pd
 import flet as ft
 
-from ...config.constants import OPTIONS_TABLE_HEIGHT, OPTIONS_TABLE_WIDTH
-
-
 class OptionsCard:
     """Render the options analysis section inside a provided card."""
 
@@ -17,6 +14,28 @@ class OptionsCard:
         self.page = page
         self.card = card
         self.logger = logger
+
+    def _body_container(self) -> Optional[ft.Container]:
+        if not self.card or not self.card.content or not self.card.content.content:
+            return None
+
+        column = self.card.content.content
+        controls = list(getattr(column, "controls", []))
+
+        if len(controls) < 3:
+            placeholder = ft.Container(expand=True)
+            while len(controls) < 2:
+                controls.append(ft.Container())
+            controls.append(placeholder)
+            column.controls = controls
+            return placeholder
+
+        body = controls[2]
+        if not isinstance(body, ft.Container):
+            body = ft.Container(expand=True)
+            controls[2] = body
+            column.controls = controls
+        return body
 
     def update(
         self,
@@ -31,13 +50,20 @@ class OptionsCard:
                 self.logger.warning("Options card not initialized; skipping update")
             return
 
+        body_container = self._body_container()
+
+        if body_container is None:
+            if self.logger:
+                self.logger.warning("Options card body container missing; skipping update")
+            return
+
         if not options_data:
-            self._set_message("Options analysis data not available", ft.Colors.ORANGE)
+            self._set_message("Options analysis data not available", ft.Colors.ORANGE, body_container)
             return
 
         if "error" in options_data:
             error_message = options_data.get("error", "Options analysis error")
-            self._set_message(error_message, ft.Colors.RED)
+            self._set_message(error_message, ft.Colors.RED, body_container)
             return
 
         try:
@@ -53,7 +79,14 @@ class OptionsCard:
                     options_content.append(self._build_loading_indicator())
 
             options_content.append(
-                ft.Text("📊 Price Range: {}".format(strike_range), size=14, color=ft.Colors.BLUE_700)
+                ft.Text(
+                    "📊 Price Range: {}".format(strike_range),
+                    size=14,
+                    color=ft.Colors.BLUE_700,
+                    no_wrap=False,
+                    overflow=ft.TextOverflow.ELLIPSIS,
+                    max_lines=2,
+                )
             )
             options_content.append(
                 ft.Text(
@@ -61,6 +94,9 @@ class OptionsCard:
                     size=12,
                     color=ft.Colors.GREY_600,
                     italic=True,
+                    no_wrap=False,
+                    overflow=ft.TextOverflow.ELLIPSIS,
+                    max_lines=2,
                 )
             )
             options_content.append(ft.Divider(height=2))
@@ -76,6 +112,9 @@ class OptionsCard:
                     size=16,
                     weight=ft.FontWeight.BOLD,
                     color=ft.Colors.BLUE_800,
+                    no_wrap=False,
+                    overflow=ft.TextOverflow.ELLIPSIS,
+                    max_lines=2,
                 )
             )
             options_content.append(ft.Container(height=10))
@@ -84,21 +123,53 @@ class OptionsCard:
 
             if not leaps_found:
                 options_content.append(
-                    ft.Text("No LEAPS contracts found", size=14, color=ft.Colors.ORANGE)
+                    ft.Text(
+                        "No LEAPS contracts found",
+                        size=14,
+                        color=ft.Colors.ORANGE,
+                        no_wrap=False,
+                        overflow=ft.TextOverflow.ELLIPSIS,
+                        max_lines=2,
+                    )
                 )
 
-            options_column = ft.Column(options_content, spacing=8, scroll=ft.ScrollMode.ADAPTIVE)
-            self.card.content.content.controls[1] = options_column
+            options_column = ft.Column(
+                options_content,
+                spacing=8,
+                scroll=ft.ScrollMode.AUTO,
+                expand=True,
+            )
+            body_container.content = options_column
+
+            if self.logger:
+                self.logger.info(
+                    "OptionsCard.update: body_container now has %d children",
+                    len(getattr(options_column, "controls", [])),
+                )
             self.page.update()
 
         except Exception as exc:  # pragma: no cover - UI fallback
             if self.logger:
                 self.logger.exception("Failed to update options card for %s: %s", ticker, exc)
-            self._set_message("Error rendering options analysis", ft.Colors.RED)
+            self._set_message("Error rendering options analysis", ft.Colors.RED, body_container)
 
-    def _set_message(self, message: str, color: str) -> None:
-        content = ft.Text(message, size=12, color=color)
-        self.card.content.content.controls[1] = content
+    def _set_message(
+        self,
+        message: str,
+        color: str,
+        body_container: Optional[ft.Container],
+    ) -> None:
+        if body_container is None:
+            return
+
+        body_container.content = ft.Text(
+            message,
+            size=12,
+            color=color,
+            no_wrap=False,
+            overflow=ft.TextOverflow.ELLIPSIS,
+            max_lines=4,
+        )
         self.page.update()
 
     def _build_loading_indicator(self) -> ft.Control:
@@ -151,66 +222,66 @@ class OptionsCard:
         }
         bias_color = bias_colors.get(bias, ft.Colors.GREY_600)
 
-        mid_entry_ratio = forecast_data.get("mid_entry_ratio")
-        deep_entry_ratio = forecast_data.get("deep_entry_ratio")
-
         return ft.Row(
             [
-                ft.Text("💰 Current:", size=11, color=ft.Colors.GREY_600),
+                ft.Text("💰 Current:", size=11, color=ft.Colors.GREY_600, no_wrap=False),
                 ft.Text(
                     f"${current_price:.2f}",
                     size=14,
                     weight=ft.FontWeight.BOLD,
                     color=ft.Colors.GREEN_700,
+                    no_wrap=False,
+                    overflow=ft.TextOverflow.ELLIPSIS,
+                    max_lines=1,
                 ),
-                ft.Container(width=8),
-                ft.Text("🔮 Forecast:", size=11, color=ft.Colors.GREY_600),
+                ft.Container(width=6),
+                ft.Text("🔮 Forecast:", size=11, color=ft.Colors.GREY_600, no_wrap=False),
                 ft.Text(
                     f"${predicted_price:.2f}",
                     size=14,
                     weight=ft.FontWeight.BOLD,
                     color=ft.Colors.PURPLE_700,
+                    no_wrap=False,
+                    overflow=ft.TextOverflow.ELLIPSIS,
+                    max_lines=1,
                 ),
-                ft.Container(width=8),
-                ft.Text("📈 Change:", size=11, color=ft.Colors.GREY_600),
+                ft.Container(width=6),
+                ft.Text("📈 Change:", size=11, color=ft.Colors.GREY_600, no_wrap=False),
                 ft.Text(
                     f"{price_change_pct:+.1f}%",
                     size=14,
                     weight=ft.FontWeight.BOLD,
                     color=ft.Colors.GREEN_600 if price_change_pct > 0 else ft.Colors.RED_600,
+                    no_wrap=False,
+                    overflow=ft.TextOverflow.ELLIPSIS,
+                    max_lines=1,
                 ),
-                ft.Container(width=8),
-                ft.Text("✨ Conf:", size=11, color=ft.Colors.GREY_600),
+                ft.Container(width=6),
+                ft.Text("✨ Conf:", size=11, color=ft.Colors.GREY_600, no_wrap=False),
                 ft.Text(
                     f"{confidence:.0f}%",
                     size=14,
                     weight=ft.FontWeight.BOLD,
                     color=ft.Colors.BLUE_700,
+                    no_wrap=False,
+                    overflow=ft.TextOverflow.ELLIPSIS,
+                    max_lines=1,
                 ),
-                ft.Container(width=8),
-                ft.Text("📊", size=11),
-                ft.Text(bias, size=14, weight=ft.FontWeight.BOLD, color=bias_color),
-                ft.Container(width=8),
-                ft.Text("Mid Entry:", size=11, color=ft.Colors.GREY_600),
+                ft.Container(width=6),
+                ft.Text("📊 Bias:", size=11, color=ft.Colors.GREY_600, no_wrap=False),
                 ft.Text(
-                    f"{float(mid_entry_ratio):.2f}x"
-                    if mid_entry_ratio is not None and not pd.isna(mid_entry_ratio)
-                    else "N/A",
-                    size=12,
-                    color=ft.Colors.BLUE_700,
-                ),
-                ft.Container(width=8),
-                ft.Text("Deep Entry:", size=11, color=ft.Colors.GREY_600),
-                ft.Text(
-                    f"{float(deep_entry_ratio):.2f}x"
-                    if deep_entry_ratio is not None and not pd.isna(deep_entry_ratio)
-                    else "N/A",
-                    size=12,
-                    color=ft.Colors.PURPLE_700,
+                    bias,
+                    size=14,
+                    weight=ft.FontWeight.BOLD,
+                    color=bias_color,
+                    no_wrap=False,
+                    overflow=ft.TextOverflow.ELLIPSIS,
+                    max_lines=1,
                 ),
             ],
-            spacing=3,
+            spacing=4,
             alignment=ft.MainAxisAlignment.START,
+            wrap=True,
             tight=True,
         )
 
@@ -223,15 +294,25 @@ class OptionsCard:
         expiration_containers: list[ft.Control] = []
 
         for exp_key, exp_data in expirations.items():
-            if exp_key in {"current_year", "next_year"}:
+            if self.logger:
+                self.logger.info(
+                    "OptionsCard: processing expiration key %s (metadata=%s)",
+                    exp_key,
+                    exp_data.get("expiration"),
+                )
+            options = exp_data.get("options")
+
+            if not options:
                 continue
 
-            expiration_date = exp_data.get("expiration", exp_key)
-            options = exp_data.get("options", [])
-            count = exp_data.get("count", 0)
+            if not isinstance(options, list):
+                continue
 
+            count = exp_data.get("count", len(options))
             if count <= 0:
                 continue
+
+            expiration_date = exp_data.get("expiration") or str(exp_key)
 
             exp_content: list[ft.Control] = [
                 ft.Text(
@@ -239,19 +320,40 @@ class OptionsCard:
                     size=12,
                     weight=ft.FontWeight.BOLD,
                     color=ft.Colors.PURPLE_700,
+                    no_wrap=False,
+                    overflow=ft.TextOverflow.ELLIPSIS,
+                    max_lines=1,
                 )
             ]
 
+            def _header_cell(text: str, width: int = 60) -> ft.Control:
+                return ft.Container(
+                    width=width,
+                    alignment=ft.alignment.center,
+                    content=ft.Text(
+                        text,
+                        size=10,
+                        weight=ft.FontWeight.BOLD,
+                        color=ft.Colors.GREY_800,
+                        text_align=ft.TextAlign.CENTER,
+                        no_wrap=False,
+                        overflow=ft.TextOverflow.ELLIPSIS,
+                        max_lines=1,
+                    ),
+                )
+
             header_row = ft.Row(
                 [
-                    ft.Text("Strike", size=10, weight=ft.FontWeight.BOLD, width=45),
-                    ft.Text("Bid", size=10, weight=ft.FontWeight.BOLD, width=45),
-                    ft.Text("Ask", size=10, weight=ft.FontWeight.BOLD, width=45),
-                    ft.Text("IV", size=10, weight=ft.FontWeight.BOLD, width=45),
-                    ft.Text("OI", size=10, weight=ft.FontWeight.BOLD, width=45),
-                    ft.Text("Vol", size=10, weight=ft.FontWeight.BOLD, width=45),
+                    _header_cell("Strike"),
+                    _header_cell("Bid"),
+                    _header_cell("Ask"),
+                    _header_cell("IV"),
+                    _header_cell("OI", width=70),
+                    _header_cell("Vol", width=70),
                 ],
-                spacing=1,
+                spacing=2,
+                alignment=ft.MainAxisAlignment.START,
+                wrap=False,
                 tight=True,
             )
             exp_content.extend([header_row, ft.Container(height=1, bgcolor=ft.Colors.GREY_400)])
@@ -267,55 +369,79 @@ class OptionsCard:
                     ft.Colors.GREEN_700 if strike <= current_price else ft.Colors.BLUE_700
                 )
 
+                def _cell(
+                    text: str,
+                    *,
+                    width: int = 60,
+                    color: str = ft.Colors.GREY_700,
+                    weight: Optional[ft.FontWeight] = None,
+                ) -> ft.Control:
+                    return ft.Container(
+                        width=width,
+                        alignment=ft.alignment.center,
+                        content=ft.Text(
+                            text,
+                            size=10,
+                            weight=weight,
+                            color=color,
+                            text_align=ft.TextAlign.CENTER,
+                            no_wrap=False,
+                            overflow=ft.TextOverflow.ELLIPSIS,
+                            max_lines=1,
+                        ),
+                    )
+
                 option_row = ft.Row(
                     [
-                        ft.Text(
-                            f"${strike:.0f}",
-                            size=10,
-                            weight=ft.FontWeight.BOLD,
-                            color=strike_color,
-                            width=45,
-                        ),
-                        ft.Text(f"${bid:.2f}", size=10, color=ft.Colors.GREY_700, width=45),
-                        ft.Text(f"${ask:.2f}", size=10, color=ft.Colors.GREY_700, width=45),
-                        ft.Text(
+                        _cell(f"${strike:.0f}", color=strike_color, weight=ft.FontWeight.BOLD),
+                        _cell(f"${bid:.2f}"),
+                        _cell(f"${ask:.2f}"),
+                        _cell(
                             f"{iv:.1%}" if iv and iv > 0 else "N/A",
-                            size=10,
                             color=ft.Colors.ORANGE_700,
-                            width=45,
                         ),
-                        ft.Text(
-                            f"{int(open_interest):,}"
-                            if open_interest and open_interest > 0
-                            else "0",
-                            size=10,
+                        _cell(
+                            f"{int(open_interest):,}" if open_interest and open_interest > 0 else "0",
+                            width=70,
                             color=ft.Colors.BLUE_700,
-                            width=45,
                         ),
-                        ft.Text(
+                        _cell(
                             f"{int(volume):,}" if volume and volume > 0 else "0",
-                            size=10,
+                            width=70,
                             color=ft.Colors.GREEN_700,
-                            width=45,
                         ),
                     ],
-                    spacing=1,
+                    spacing=2,
+                    alignment=ft.MainAxisAlignment.START,
+                    wrap=False,
                     tight=True,
                 )
                 exp_content.append(option_row)
 
+            table_column = ft.Column(exp_content, spacing=4, tight=True)
+
+            table_scroll = ft.Row(
+                controls=[table_column],
+                scroll=ft.ScrollMode.AUTO,
+            )
+
             expiration_container = ft.Container(
-                content=ft.Column(exp_content, spacing=2, scroll=ft.ScrollMode.AUTO),
-                padding=4,
+                content=table_scroll,
+                padding=10,
                 bgcolor=ft.Colors.GREY_50,
-                border_radius=8,
+                border_radius=10,
                 border=ft.border.all(1, ft.Colors.GREY_300),
-                width=OPTIONS_TABLE_WIDTH,
-                height=OPTIONS_TABLE_HEIGHT,
-                clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
+                expand=True,
             )
             expiration_containers.append(expiration_container)
             leaps_found = True
+
+            if self.logger:
+                self.logger.info(
+                    "OptionsCard: built container for %s with %d options",
+                    expiration_date,
+                    len(options),
+                )
 
             if len(expiration_containers) >= 2:
                 break
@@ -323,12 +449,19 @@ class OptionsCard:
         controls: list[ft.Control] = []
         if expiration_containers:
             controls.append(
-                ft.Row(
-                    expiration_containers,
-                    spacing=8,
-                    alignment=ft.MainAxisAlignment.CENTER,
-                    wrap=True,
+                ft.Column(
+                    controls=expiration_containers,
+                    spacing=12,
+                    alignment=ft.MainAxisAlignment.START,
+                    expand=True,
                 )
+            )
+
+        if self.logger:
+            self.logger.info(
+                "OptionsCard: returning %d containers, leaps_found=%s",
+                len(expiration_containers),
+                leaps_found,
             )
 
         return leaps_found, controls

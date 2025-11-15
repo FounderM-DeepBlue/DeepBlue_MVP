@@ -7,16 +7,13 @@ from typing import Any
 
 import flet as ft
 
-from ...config.constants import CARD_HEIGHT, CARD_WIDTH
-
-
 @dataclass
 class StockInfoResult:
     """Result bundle returned by `StockInfoDisplay` rendering."""
 
     fundamental_card: ft.Card
     options_card: ft.Card
-    analysis_row: ft.Row
+    analysis_row: ft.Control
 
 
 class StockInfoDisplay:
@@ -27,6 +24,25 @@ class StockInfoDisplay:
         self.logger = logger
 
     def _create_empty_fundamental_card(self) -> ft.Card:
+        body_placeholder = ft.Container(
+            content=ft.Column(
+                [
+                    ft.Text(
+                        "Fundamental metrics will appear here soon.",
+                        size=12,
+                        color=ft.Colors.GREY_600,
+                        no_wrap=False,
+                        overflow=ft.TextOverflow.ELLIPSIS,
+                        max_lines=3,
+                    )
+                ],
+                spacing=6,
+                tight=True,
+            ),
+            expand=True,
+            padding=ft.padding.only(top=6),
+        )
+
         return ft.Card(
             content=ft.Container(
                 content=ft.Column(
@@ -36,20 +52,40 @@ class StockInfoDisplay:
                             size=18,
                             weight=ft.FontWeight.BOLD,
                             color=ft.Colors.BLUE_800,
+                            no_wrap=False,
+                            overflow=ft.TextOverflow.ELLIPSIS,
                         ),
                         ft.Divider(height=2),
-                        ft.Container(height=300),
+                        body_placeholder,
                     ],
-                    spacing=10,
+                    spacing=12,
+                    tight=True,
                 ),
                 padding=20,
-                width=CARD_WIDTH,
-                height=CARD_HEIGHT,
             ),
             expand=True,
         )
 
     def _create_empty_options_card(self) -> ft.Card:
+        body_placeholder = ft.Container(
+            content=ft.Column(
+                [
+                    ft.Text(
+                        "Options analysis will appear here once data loads.",
+                        size=12,
+                        color=ft.Colors.GREY_600,
+                        no_wrap=False,
+                        overflow=ft.TextOverflow.ELLIPSIS,
+                        max_lines=3,
+                    )
+                ],
+                spacing=6,
+                tight=True,
+            ),
+            expand=True,
+            padding=ft.padding.only(top=6),
+        )
+
         return ft.Card(
             content=ft.Container(
                 content=ft.Column(
@@ -59,15 +95,16 @@ class StockInfoDisplay:
                             size=18,
                             weight=ft.FontWeight.BOLD,
                             color=ft.Colors.BLUE_800,
+                            no_wrap=False,
+                            overflow=ft.TextOverflow.ELLIPSIS,
                         ),
                         ft.Divider(height=2),
-                        ft.Container(height=300),
+                        body_placeholder,
                     ],
-                    spacing=10,
+                    spacing=12,
+                    tight=True,
                 ),
                 padding=20,
-                width=CARD_WIDTH,
-                height=CARD_HEIGHT,
             ),
             expand=True,
         )
@@ -114,15 +151,21 @@ P/E Ratio: {info.get('trailingPE', 0):.4f}
                             size=18,
                             weight=ft.FontWeight.BOLD,
                             color=ft.Colors.BLUE_800,
+                            no_wrap=False,
+                            overflow=ft.TextOverflow.ELLIPSIS,
                         ),
                         ft.Divider(height=2),
-                        ft.Text(info_text, size=14, color=ft.Colors.GREY_700),
+                        ft.Text(
+                            info_text,
+                            size=14,
+                            color=ft.Colors.GREY_700,
+                            no_wrap=False,
+                            overflow=ft.TextOverflow.ELLIPSIS,
+                        ),
                     ],
                     spacing=10,
                 ),
                 padding=20,
-                width=CARD_WIDTH,
-                height=CARD_HEIGHT,
             ),
             expand=True,
         )
@@ -143,13 +186,13 @@ P/E Ratio: {info.get('trailingPE', 0):.4f}
                             f"Symbol: {symbol.upper()}\n{message}",
                             size=14,
                             color=color,
+                            no_wrap=False,
+                            overflow=ft.TextOverflow.ELLIPSIS,
                         ),
                     ],
                     spacing=10,
                 ),
                 padding=20,
-                width=CARD_WIDTH,
-                height=CARD_HEIGHT,
             ),
             expand=True,
         )
@@ -175,8 +218,25 @@ P/E Ratio: {info.get('trailingPE', 0):.4f}
                 symbol, f"Error loading data: {truncated}", ft.Colors.RED
             )
 
-        analysis_row = ft.Row(
-            controls=[basic_info_card, fundamental_card, options_card],
+        analysis_row = ft.ResponsiveRow(
+            controls=[
+                ft.Container(
+                    content=basic_info_card,
+                    col={"xs": 12, "md": 6, "lg": 4},
+                    padding=10,
+                ),
+                ft.Container(
+                    content=fundamental_card,
+                    col={"xs": 12, "md": 6, "lg": 4},
+                    padding=10,
+                ),
+                ft.Container(
+                    content=options_card,
+                    col={"xs": 12, "md": 6, "lg": 4},
+                    padding=10,
+                ),
+            ],
+            run_spacing=10,
             spacing=10,
         )
 
