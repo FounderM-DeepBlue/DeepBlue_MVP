@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Compare mypy output to baseline, only failing on new errors.
+Compare mypy output to baseline, only fail on NEW errors.
 """
 
 import subprocess
@@ -8,31 +8,44 @@ import sys
 from pathlib import Path
 from typing import Set
 
-
 BASELINE_FILE = Path("reports/mypy_baseline.txt")
+MYPY_COMMAND = [
+    sys.executable,
+    "-m",
+    "mypy",
+    "src/",
+    "--strict",
+    "--ignore-missing-imports",
+]
 
 
-def get_mypy_errors() -> Set[str]:
-    """Run mypy and return the set of error lines."""
+def run_mypy() -> tuple[int, Set[str]]:
+    """Run mypy and return (exit_code, set_of_error_lines)."""
+    print("Running mypy...")
     result = subprocess.run(
-        [sys.executable, "-m", "mypy", "src/", "--strict", "--ignore-missing-imports"],
+        MYPY_COMMAND,
         capture_output=True,
         text=True,
     )
 
-    errors = set()
+    errors: Set[str] = set()
     for line in result.stdout.splitlines():
         stripped = line.strip()
-        if stripped and not stripped.startswith("Found ") and not stripped.startswith("Success"):
+        if (
+            stripped
+            and not stripped.startswith("Found ")
+            and not stripped.startswith("Success")
+        ):
             errors.add(stripped)
 
-    return errors
+    return result.returncode, errors
 
 
 def compare_to_baseline(current_errors: Set[str]) -> bool:
-    """Compare current errors to existing baseline."""
+    """Compare current errors to the existing baseline."""
     if not BASELINE_FILE.exists():
-        print(f"Creating new baseline at {BASELINE_FILE}")
+        print(f"Baseline file missing, creating at {BASELINE_FILE}")
+        BASELINE_FILE.parent.mkdir(parents=True, exist_ok=True)
         BASELINE_FILE.write_text("\n".join(sorted(current_errors)), encoding="utf-8")
         print(f"Baseline created with {len(current_errors)} errors")
         return True
@@ -43,7 +56,7 @@ def compare_to_baseline(current_errors: Set[str]) -> bool:
     fixed_errors = baseline_errors - current_errors
 
     if fixed_errors:
-        print(f"{len(fixed_errors)} errors have been fixed! Update baseline?")
+        print(f"{len(fixed_errors)} errors FIXED (update baseline if needed):")
         for error in sorted(fixed_errors):
             print(f"  FIXED: {error}")
 
@@ -51,26 +64,33 @@ def compare_to_baseline(current_errors: Set[str]) -> bool:
         print(f"{len(new_errors)} NEW mypy errors found:")
         for error in sorted(new_errors):
             print(f"  NEW: {error}")
+        print(f"\nBaseline currently has {len(baseline_errors)} errors")
         return False
 
     if current_errors:
         print(f"No new mypy errors ({len(current_errors)} existing errors in baseline)")
     else:
         print("All mypy errors resolved!")
-        BASELINE_FILE.unlink()
 
     return True
 
 
 def main():
+    """Compare mypy output to baseline."""
     print("Comparing mypy output to baseline...")
 
-    current_errors = get_mypy_errors()
+    Path("reports").mkdir(parents=True, exist_ok=True)
+    exit_code, current_errors = run_mypy()
+
+    if exit_code > 1:
+        print(f"mypy failed to run (exit code {exit_code})")
+        sys.exit(exit_code)
+
     success = compare_to_baseline(current_errors)
 
     if not success:
         print("\nTo update baseline after fixing issues:")
-        print("  mypy src/ --strict --ignore-missing-imports > reports/mypy_baseline.txt 2>&1")
+        print(f"  {' '.join(MYPY_COMMAND)} > reports/mypy_baseline.txt 2>&1")
         sys.exit(1)
 
     sys.exit(0)
@@ -78,4 +98,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
