@@ -10,9 +10,15 @@ import sys
 from pathlib import Path
 from typing import Set
 
-
 BASELINE_FILE = Path("reports/mypy_baseline.txt")
-MYPY_COMMAND = [sys.executable, "-m", "mypy", "src/", "--strict", "--ignore-missing-imports"]
+MYPY_COMMAND = [
+    sys.executable,
+    "-m",
+    "mypy",
+    "src/",
+    "--strict",
+    "--ignore-missing-imports",
+]
 
 
 def normalize_error(error_line: str) -> str:
@@ -48,7 +54,11 @@ def run_mypy() -> tuple[int, Set[str]]:
     errors: Set[str] = set()
     for line in result.stdout.splitlines():
         normalized = normalize_error(line)
-        if normalized and not normalized.startswith("Found ") and not normalized.startswith("Success"):
+        if (
+            normalized
+            and not normalized.startswith("Found ")
+            and not normalized.startswith("Success")
+        ):
             if not ("hostedtoolcache" in normalized and "mypy" in normalized):
                 errors.add(normalized)
 
@@ -95,7 +105,9 @@ def compare_to_baseline(current_errors: Set[str]) -> bool:
         return False
 
     if current_errors:
-        print(f"No new mypy errors ({len(current_errors)} existing errors match baseline)")
+        print(
+            f"No new mypy errors ({len(current_errors)} existing errors match baseline)"
+        )
     else:
         print("All mypy errors resolved!")
 
