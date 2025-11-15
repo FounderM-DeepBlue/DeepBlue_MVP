@@ -124,7 +124,7 @@ jobs:
           pip install pytest pytest-cov
 
       - name: Create test directory
-        run: mkdir -p tests
+        run: python -c "import pathlib; pathlib.Path('tests').mkdir(exist_ok=True)"
 
       - name: Run placeholder tests
         run: |
