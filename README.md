@@ -364,6 +364,22 @@ pip install -r requirements.txt
 python main.py
 ```
 
+### **Git Hooks**
+
+The repository includes a `pre-push` hook that runs formatting, linting, tests, mypy, and the Bandit scan before any push. Enable it once per clone:
+
+```bash
+git config core.hooksPath .githooks
+chmod +x .githooks/pre-push  # macOS/Linux only
+```
+
+The hook executes:
+
+1. `python -m pre_commit run --all-files`
+2. `python -m pytest`
+3. `python -m mypy src`
+4. `python scripts/run_bandit_scan.py`
+
 ## 📄 License
 
 This project is open source and available under the MIT License.

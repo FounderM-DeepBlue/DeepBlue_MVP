@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, cast
 
 import flet as ft
+
 
 @dataclass
 class StockInfoResult:
@@ -110,7 +111,7 @@ class StockInfoDisplay:
         )
 
     def _extract_info(self, stock: Any) -> dict[str, Any]:
-        info: dict[str, Any] = {}
+        info: Any = {}
 
         if hasattr(stock, "info"):
             candidate = stock.info
@@ -121,14 +122,15 @@ class StockInfoDisplay:
         if not isinstance(info, dict):
             if self.logger:
                 self.logger.warning(
-                    "Stock info returned non-dict type %s; attempting conversion", type(info)
+                    "Stock info returned non-dict type %s; attempting conversion",
+                    type(info),
                 )
             if hasattr(info, "__dict__"):
                 info = dict(info.__dict__)
             else:
                 info = {}
 
-        return info
+        return cast(dict[str, Any], info)
 
     def _build_basic_info_card(self, symbol: str, info: dict[str, Any]) -> ft.Card:
         info_text = f"""
@@ -208,8 +210,12 @@ P/E Ratio: {info.get('trailingPE', 0):.4f}
             basic_info_card = self._build_basic_info_card(symbol, info)
         except AttributeError as exc:
             if self.logger:
-                self.logger.error("UI component error while building stock info: %s", exc)
-            basic_info_card = self._build_error_card(symbol, "UI component error", ft.Colors.ORANGE)
+                self.logger.error(
+                    "UI component error while building stock info: %s", exc
+                )
+            basic_info_card = self._build_error_card(
+                symbol, "UI component error", ft.Colors.ORANGE
+            )
         except Exception as exc:  # pragma: no cover - defensive UI fallback
             if self.logger:
                 self.logger.exception("Error displaying stock info: %s", exc)
@@ -245,4 +251,3 @@ P/E Ratio: {info.get('trailingPE', 0):.4f}
             options_card=options_card,
             analysis_row=analysis_row,
         )
-

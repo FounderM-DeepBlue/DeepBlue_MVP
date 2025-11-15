@@ -6,6 +6,7 @@ import inspect
 from typing import Any, Dict, Optional
 
 import flet as ft
+import pandas as pd
 
 from ...utils.validators import DataValidator
 
@@ -163,7 +164,7 @@ class ChartHandler:
             else:
                 self._on_chart_error(error_msg)
 
-    def _on_chart_success(self, df_ind, period: str) -> None:
+    def _on_chart_success(self, df_ind: pd.DataFrame, period: str) -> None:
         """Render chart artefacts and refresh dependent UI pieces."""
         try:
             import numpy as np

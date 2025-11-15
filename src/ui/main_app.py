@@ -4,9 +4,9 @@ Main application class for the Stock Analysis Application
 
 import asyncio
 import logging
-from asyncio import base_events
-from concurrent.futures import ThreadPoolExecutor
-from typing import Any, Dict, Optional
+import sys
+from concurrent.futures import Executor, ThreadPoolExecutor
+from typing import Any, Callable, Dict, Optional, cast
 
 import flet as ft
 import pandas as pd
@@ -24,12 +24,21 @@ from .handlers import AnalysisHandler, ChartHandler
 from .views import InputView, LoadingView, ResultsView
 
 
-def _safe_run_in_executor(self, executor, func, *args):
+def _safe_run_in_executor(
+    self: asyncio.BaseEventLoop,
+    executor: Optional[Executor],
+    func: Callable[..., Any],
+    *args: Any,
+) -> asyncio.Future[Any]:
     original = getattr(self.__class__, "_original_run_in_executor", None)
     if original is None:
         original = asyncio.BaseEventLoop.__dict__["run_in_executor"]
+    run_callable = cast(
+        Callable[..., asyncio.Future[Any]],
+        original,
+    )
     try:
-        return original(self, executor, func, *args)
+        return run_callable(self, executor, func, *args)
     except RuntimeError as exc:
         if "cannot schedule new futures after shutdown" in str(exc):
             fut = self.create_future()
@@ -40,10 +49,12 @@ def _safe_run_in_executor(self, executor, func, *args):
 
 
 if not hasattr(asyncio.BaseEventLoop, "_original_run_in_executor"):
-    asyncio.BaseEventLoop._original_run_in_executor = (
-        asyncio.BaseEventLoop.run_in_executor
+    setattr(
+        asyncio.BaseEventLoop,
+        "_original_run_in_executor",
+        asyncio.BaseEventLoop.run_in_executor,
     )
-    asyncio.BaseEventLoop.run_in_executor = _safe_run_in_executor
+    setattr(asyncio.BaseEventLoop, "run_in_executor", _safe_run_in_executor)
 
 
 class _IgnoreShutdownError(logging.Filter):
@@ -51,7 +62,8 @@ class _IgnoreShutdownError(logging.Filter):
         return "cannot schedule new futures after shutdown" not in record.getMessage()
 
 
-base_events.logger.addFilter(_IgnoreShutdownError())
+ASYNCIO_LOGGER = logging.getLogger("asyncio")
+ASYNCIO_LOGGER.addFilter(_IgnoreShutdownError())
 
 
 class MainAppModule:
@@ -89,7 +101,7 @@ class MainAppModule:
 
             # Analysis results
             self.fundamental_data: Optional[Dict[str, Any]] = None
-            self.social_sentiment: Optional[Dict[str, Any]] = None
+            self.social_sentiment: Optional[tuple[float, int, int]] = None
             self.positive_growth_percent: Optional[float] = None
             self.earnings_date: Optional[str] = None
             self.fundamental_score: Optional[Dict[str, Any]] = None
@@ -101,12 +113,17 @@ class MainAppModule:
             self.timeframe_dropdown: Optional[ft.Dropdown] = None
             self.ma_checkboxes: Dict[int, ft.Checkbox] = {}
             self.ma_color_map: Dict[int, str] = {}
+            self.analysis_card: Optional[ft.Card] = None
+            self.chart_card: Optional[ft.Card] = None
+            self.fundamental_card: Optional[ft.Card] = None
+            self.options_card: Optional[ft.Card] = None
 
             # UI state management
             self.current_view = "input"  # input, loading, results
             self.main_column: Optional[ft.Column] = None
             self.loading_container: Optional[ft.Container] = None
             self.results_container: Optional[ft.Container] = None
+            self.is_closing: bool = False
 
             # Validation patterns
             self.symbol_pattern = r"^[A-Za-z0-9\-\.]+$"
@@ -169,7 +186,6 @@ class MainAppModule:
             self.input_view = InputView(self.page, logger=self.logger)
             self.loading_view = LoadingView(self.page, logger=self.logger)
             self.results_view = ResultsView(self.page, logger=self.logger)
-            self.is_closing = False
             self.ma_color_map.update(
                 {
                     10: "#FF6B6B",
@@ -261,13 +277,18 @@ class MainAppModule:
             self.current_view = "input"
 
             # Clear main column
-            self.main_column.controls.clear()
+            column = self.main_column
+            if column is None:
+                if self.logger:
+                    self.logger.error("Main column not initialized; cannot show input")
+                return
+            column.controls.clear()
 
             input_screen = self.input_view.create_view(self.analyze_stock)
             self.symbol_field = self.input_view.symbol_field
             self.analyze_button = self.input_view.analyze_button
 
-            self.main_column.controls.append(input_screen)
+            column.controls.append(input_screen)
             self.page.update()
 
         def show_loading_screen(self, symbol: str) -> None:
@@ -275,11 +296,18 @@ class MainAppModule:
             self.current_view = "loading"
 
             # Clear main column
-            self.main_column.controls.clear()
+            column = self.main_column
+            if column is None:
+                if self.logger:
+                    self.logger.error(
+                        "Main column not initialized; cannot show loading screen"
+                    )
+                return
+            column.controls.clear()
 
             loading_screen = self.loading_view.create_view(symbol)
             self.loading_container = loading_screen
-            self.main_column.controls.append(loading_screen)
+            column.controls.append(loading_screen)
             self.page.update()
 
             # Start animated loading sequence
@@ -291,7 +319,7 @@ class MainAppModule:
             self._last_forecast_key = None
             self._initial_chart_loaded = False
 
-        def analyze_stock(self, e=None) -> None:
+        def analyze_stock(self, e: Optional[ft.ControlEvent] = None) -> None:
             """Delegate symbol analysis to the AnalysisHandler."""
             symbol = ""
             if e is not None:
@@ -356,7 +384,14 @@ class MainAppModule:
             self.current_view = "results"
 
             # Clear main column
-            self.main_column.controls.clear()
+            column = self.main_column
+            if column is None:
+                if self.logger:
+                    self.logger.error(
+                        "Main column not initialized; cannot show results"
+                    )
+                return
+            column.controls.clear()
 
             results_container = self.results_view.create_view(
                 symbol,
@@ -373,12 +408,12 @@ class MainAppModule:
             self.analysis_card = self.results_view.analysis_card
             self.chart_card = self.results_view.chart_card
 
-            self.main_column.controls.append(results_container)
+            column.controls.append(results_container)
             self.page.update()
 
         def display_stock_info(self, symbol: str, stock: Any) -> None:
             """Display basic stock information using the StockInfoDisplay component."""
-            if not hasattr(self, "analysis_card") or self.analysis_card is None:
+            if self.analysis_card is None:
                 if self.logger:
                     self.logger.warning(
                         "Analysis card not initialized; skipping stock info display"
@@ -412,7 +447,10 @@ class MainAppModule:
                 )
 
             try:
-                self.analysis_card.content.content.controls[1] = result.analysis_row
+                analysis_container = cast(ft.Container, self.analysis_card.content)
+                analysis_column = cast(ft.Column, analysis_container.content)
+                if len(analysis_column.controls) > 1:
+                    analysis_column.controls[1] = result.analysis_row
                 self.page.update()
             except Exception as exc:  # pragma: no cover - defensive UI fallback
                 if self.logger:
@@ -452,7 +490,9 @@ class MainAppModule:
             snack_bar.open = True
             self.page.update()
 
-        def _asyncio_exception_handler(self, loop, context):
+        def _asyncio_exception_handler(
+            self, loop: asyncio.AbstractEventLoop, context: Dict[str, Any]
+        ) -> None:
             exception = context.get("exception")
             if isinstance(
                 exception, RuntimeError
@@ -463,12 +503,16 @@ class MainAppModule:
         def refresh_options_with_forecast(self, ticker: str) -> None:
             """Refresh the options display with updated forecast data."""
             print(f"refresh_options_with_forecast called for {ticker}")
-            if hasattr(self, "options_card") and self.options_card:
+            if self.options_card is not None:
                 print(f"Forecast data available: {self.forecast_data is not None}")
                 self.display_options_analysis(ticker)
 
         def show_analysis_summary(
-            self, df_ind, current_price: float, rsi: float, early_entry_price: float
+            self,
+            df_ind: pd.DataFrame,
+            current_price: float,
+            rsi: float,
+            early_entry_price: float,
         ) -> None:
             """Show a summary of the technical and fundamental analysis."""
             import numpy as np
@@ -526,18 +570,28 @@ class MainAppModule:
 
             # Options Analysis
             if self.options_data and "error" not in self.options_data:
+                options_data = self.options_data
                 summary += "\n📈 Options Analysis:\n"
-                total_options = sum(
-                    exp_data.get("count", 0)
-                    for exp_data in self.options_data["expirations"].values()
-                    if isinstance(exp_data, dict) and "count" in exp_data
-                )
-                summary += f"Available Options: {total_options} call options in strike range {self.options_data['strike_range']}\n"
+                expirations = options_data.get("expirations")
+                total_options = 0
+                if isinstance(expirations, dict):
+                    total_options = sum(
+                        exp_data.get("count", 0)
+                        for exp_data in expirations.values()
+                        if isinstance(exp_data, dict)
+                    )
+                strike_range = options_data.get("strike_range", "N/A")
+                summary += f"Available Options: {total_options} call options in strike range {strike_range}\n"
             elif self.options_data and "error" in self.options_data:
-                summary += f"\n📈 Options Analysis: {self.options_data['error']}\n"
+                error_message = self.options_data.get("error", "Unknown error")
+                summary += f"\n📈 Options Analysis: {error_message}\n"
 
-            # Print to console
-            print(summary)
+            # Print to console safely (avoid UnicodeEncodeError on cp1252)
+            encoding = getattr(sys.stdout, "encoding", "utf-8") or "utf-8"
+            safe_summary = summary.encode(encoding, errors="replace").decode(
+                encoding, errors="replace"
+            )
+            print(safe_summary)
 
 
 StockAnalyzerApp = MainAppModule.StockAnalyzerApp

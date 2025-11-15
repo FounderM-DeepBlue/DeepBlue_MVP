@@ -10,7 +10,9 @@ import flet as ft
 class FundamentalCard:
     """Render the fundamental analysis section inside a provided card."""
 
-    def __init__(self, page: ft.Page, card: ft.Card, logger: Optional[Any] = None) -> None:
+    def __init__(
+        self, page: ft.Page, card: ft.Card, logger: Optional[Any] = None
+    ) -> None:
         self.page = page
         self.card = card
         self.logger = logger
@@ -54,7 +56,9 @@ class FundamentalCard:
 
         if not fundamental_data or not fundamental_score:
             if self.logger:
-                self.logger.info("Missing fundamental data or score; clearing card content")
+                self.logger.info(
+                    "Missing fundamental data or score; clearing card content"
+                )
             if body_container is not None:
                 body_container.content = ft.Text(
                     "Fundamental analysis data not available",
@@ -183,4 +187,3 @@ class FundamentalCard:
         except Exception as exc:  # pragma: no cover - UI fallback
             if self.logger:
                 self.logger.exception("Failed to update fundamental card: %s", exc)
-

@@ -13,11 +13,11 @@ from src.protection.runtime_guard import RuntimeGuard
 
 def main(page) -> None:
     """Main application entry point."""
-    
+
     # Start runtime protection
     runtime_guard = RuntimeGuard()
     runtime_guard.start_protection()
-    
+
     # Check dependencies first
     if not YFINANCE_AVAILABLE:
         snack_bar = ft.SnackBar(
@@ -41,11 +41,11 @@ def main(page) -> None:
 
     try:
         app = StockAnalyzerApp(page)
-        
+
         # Set focus to symbol field
         if app.symbol_field:
             app.symbol_field.focus()
-        
+
         # Handle window closing and application shutdown
         def on_disconnect():
             try:
@@ -55,10 +55,10 @@ def main(page) -> None:
                 print("Cleanup completed successfully.")
             except Exception as e:
                 print(f"Error during cleanup: {e}")
-        
+
         # Set up disconnect handler
         page.on_disconnect = on_disconnect
-        
+
         # Handle page close event
         def on_page_close():
             try:
@@ -67,11 +67,11 @@ def main(page) -> None:
                 app.cleanup()
             except Exception as e:
                 print(f"Error during page close: {e}")
-        
+
         # Register atexit handler as final cleanup
         import atexit
         atexit.register(lambda: app.cleanup() if 'app' in locals() else None)
-        
+
     except Exception as e:
         print(f"Application startup error: {e}")
         snack_bar = ft.SnackBar(
@@ -89,15 +89,15 @@ def main_entry():
     import signal
     import sys
     import time
-    
+
     def signal_handler(signum, frame):
         print(f"\nReceived signal {signum}. Shutting down gracefully...")
         sys.exit(0)
-    
+
     # Register signal handlers for graceful shutdown
     signal.signal(signal.SIGINT, signal_handler)  # Ctrl+C
     signal.signal(signal.SIGTERM, signal_handler)  # Termination signal
-    
+
     try:
         print("Starting Stock Analysis Application...")
         ft.app(target=main)

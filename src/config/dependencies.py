@@ -2,10 +2,26 @@
 Dependency checking and imports for the Stock Analysis Application
 """
 
+from __future__ import annotations
+
+from typing import Any, Callable, ParamSpec, TypeVar
+
+P = ParamSpec("P")
+R = TypeVar("R")
+DecoratorFactory = Callable[..., Callable[[Callable[P, R]], Callable[P, R]]]
+PredicateFactory = Callable[..., Callable[[BaseException], bool]]
+WaitStrategyFactory = Callable[..., Callable[[Any], Any]]
+retry: DecoratorFactory
+retry_if_exception_type: PredicateFactory
+wait_exponential: WaitStrategyFactory
+stop_after_attempt: WaitStrategyFactory
+tenacity_retry: DecoratorFactory
+
 # Check for optional dependencies
 try:
     import yfinance as yf
-    YFINANCE_AVAILABLE = True
+
+    YFINANCE_AVAILABLE: bool = True
 except ImportError:
     YFINANCE_AVAILABLE = False
     yf = None
@@ -14,52 +30,67 @@ try:
     import plotly.graph_objects as go
     import plotly.subplots as sp
     from plotly.offline import plot
-    PLOTLY_AVAILABLE = True
+
+    PLOTLY_AVAILABLE: bool = True
 except ImportError:
     PLOTLY_AVAILABLE = False
     go = None
     sp = None
     plot = None
 
-# Core dependencies (required)
-import flet as ft
-import pandas as pd
-import numpy as np
-import threading
-import time
-import random
-import asyncio
-from functools import lru_cache
-from typing import Dict, List, Optional, Tuple, Any
-from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass, field
-from datetime import datetime
-import base64
-import io
-import json
-import requests
+
+def _identity_decorator(
+    *args: Any, **kwargs: Any
+) -> Callable[[Callable[P, R]], Callable[P, R]]:
+    def decorator(func: Callable[P, R]) -> Callable[P, R]:
+        return func
+
+    return decorator
+
+
+def _always_false_predicate(
+    *args: Any, **kwargs: Any
+) -> Callable[[BaseException], bool]:
+    def predicate(_exc: BaseException) -> bool:
+        return False
+
+    return predicate
+
+
+def _passthrough_callable(*args: Any, **kwargs: Any) -> Callable[[Any], Any]:
+    def handler(value: Any) -> Any:
+        return value
+
+    return handler
+
 
 # Optional retry dependencies
 try:
-    from retry import retry, retry_if_exception_type
-    RETRY_AVAILABLE = True
+    import retry as _retry_module
 except ImportError:
-    RETRY_AVAILABLE = False
-    # Create dummy decorators
-    def retry(*args, **kwargs):
-        def decorator(func):
-            return func
-        return decorator
-    def retry_if_exception_type(*args):
-        return lambda x: False
+    RETRY_AVAILABLE: bool = False
+    retry = _identity_decorator
+    retry_if_exception_type = _always_false_predicate
+else:
+    RETRY_AVAILABLE = True
+    retry = getattr(_retry_module, "retry", _identity_decorator)
+    retry_if_exception_type = getattr(
+        _retry_module, "retry_if_exception_type", _always_false_predicate
+    )
 
 try:
-    from tenacity import wait_exponential, stop_after_attempt
-    TENACITY_AVAILABLE = True
+    import tenacity as _tenacity_module
 except ImportError:
-    TENACITY_AVAILABLE = False
-    # Create dummy functions
-    def wait_exponential(*args, **kwargs):
-        return lambda x: x
-    def stop_after_attempt(*args):
-        return lambda x: x
+    TENACITY_AVAILABLE: bool = False
+    wait_exponential = _passthrough_callable
+    stop_after_attempt = _passthrough_callable
+    tenacity_retry = _identity_decorator
+else:
+    TENACITY_AVAILABLE = True
+    wait_exponential = getattr(
+        _tenacity_module, "wait_exponential", _passthrough_callable
+    )
+    stop_after_attempt = getattr(
+        _tenacity_module, "stop_after_attempt", _passthrough_callable
+    )
+    tenacity_retry = getattr(_tenacity_module, "retry", _identity_decorator)

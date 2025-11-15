@@ -26,8 +26,8 @@ class ChartLegend:
         deep_entry_price: float | None = None,
     ) -> Any:
         """Build a Flet container representing the chart legend."""
-        import numpy as np
         import flet as ft
+        import numpy as np
 
         ma_checkboxes = self._resolve("ma_checkboxes", {}) or {}
         ma_color_map = self._resolve("ma_color_map", {}) or {}
@@ -62,9 +62,7 @@ class ChartLegend:
         legend_items.append(ft.Divider(height=1))
 
         last_rsi = (
-            df_ind["RSI"].iloc[-1]
-            if "RSI" in df_ind and not df_ind.empty
-            else np.nan
+            df_ind["RSI"].iloc[-1] if "RSI" in df_ind and not df_ind.empty else np.nan
         )
 
         if not np.isnan(last_rsi):
@@ -214,4 +212,3 @@ class ChartLegend:
             border_radius=8,
             border=ft.border.all(1, ft.Colors.GREY_300),
         )
-

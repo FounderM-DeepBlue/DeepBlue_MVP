@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import traceback
 from concurrent.futures import ThreadPoolExecutor
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, Tuple
 
 from ...config.dependencies import YFINANCE_AVAILABLE
 from ...data.fundamental_analysis import (
@@ -151,7 +151,7 @@ class AnalysisHandler:
     # Data loading helpers
     # ------------------------------------------------------------------
 
-    def _load_fundamentals(self, symbol: str):
+    def _load_fundamentals(self, symbol: str) -> Tuple[YahooClient, Dict[str, Any]]:
         if not YFINANCE_AVAILABLE:
             raise ImportError(
                 "yfinance is not available. Please install it with: pip install yfinance"
@@ -174,7 +174,9 @@ class AnalysisHandler:
     # Error handling
     # ------------------------------------------------------------------
 
-    def _handle_fetch_error(self, message: str, symbol: str, is_critical: bool = False) -> None:
+    def _handle_fetch_error(
+        self, message: str, symbol: str, is_critical: bool = False
+    ) -> None:
         if self.logger:
             level = "Critical" if is_critical else "Warning"
             self.logger.error(

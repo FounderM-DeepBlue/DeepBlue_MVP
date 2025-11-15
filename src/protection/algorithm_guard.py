@@ -1,21 +1,26 @@
 """
 Protects sensitive financial algorithms from reverse engineering.
 """
+from __future__ import annotations
+
 import functools
 import hashlib
 import os
 import time
-from typing import Callable
+from typing import Any, Callable, Dict, ParamSpec, TypeVar
+
+P = ParamSpec("P")
+R = TypeVar("R")
 
 
 class AlgorithmGuard:
     """Protects algorithms with anti-tampering measures."""
 
-    def __init__(self):
-        self.integrity_checks = {}
-        self.runtime_checks = {}
+    def __init__(self) -> None:
+        self.integrity_checks: Dict[str, str] = {}
+        self.runtime_checks: Dict[str, float] = {}
 
-    def protect_algorithm(self, func: Callable) -> Callable:
+    def protect_algorithm(self, func: Callable[P, R]) -> Callable[P, R]:
         """Decorator to protect algorithms with integrity checks."""
         func_name = func.__name__
 
@@ -25,7 +30,7 @@ class AlgorithmGuard:
         self.integrity_checks[func_name] = func_hash
 
         @functools.wraps(func)
-        def protected_wrapper(*args, **kwargs):
+        def protected_wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
             # Runtime integrity check
             if not self._verify_integrity(func_name, func):
                 raise RuntimeError(f"Algorithm {func_name} has been tampered with")
@@ -47,7 +52,7 @@ class AlgorithmGuard:
 
         return protected_wrapper
 
-    def _verify_integrity(self, func_name: str, func: Callable) -> bool:
+    def _verify_integrity(self, func_name: str, func: Callable[..., Any]) -> bool:
         """Verify function hasn't been tampered with."""
         if func_name not in self.integrity_checks:
             return True
@@ -66,8 +71,9 @@ class AlgorithmGuard:
             import psutil
 
             for proc in psutil.process_iter(["name"]):
+                name = (proc.info.get("name") or "").lower()
                 if any(
-                    debugger in proc.info["name"].lower()
+                    debugger in name
                     for debugger in ["ollydbg", "x64dbg", "windbg", "ida", "ghidra"]
                 ):
                     return True
@@ -76,7 +82,7 @@ class AlgorithmGuard:
         except Exception:
             return False
 
-    def _log_suspicious_activity(self, func_name: str, execution_time: float):
+    def _log_suspicious_activity(self, func_name: str, execution_time: float) -> None:
         """Log suspicious activity."""
         # In production, this would send to a secure logging service
         print(f"WARNING: Suspicious execution time for {func_name}: {execution_time}s")
@@ -87,7 +93,7 @@ guard = AlgorithmGuard()
 
 
 @guard.protect_algorithm
-def calculate_price_forecast(df_ind):
+def calculate_price_forecast(df_ind: Any) -> None:  # pragma: no cover - example
     """Protected price forecasting algorithm."""
     # Your sensitive algorithm here
-    pass
+    return None

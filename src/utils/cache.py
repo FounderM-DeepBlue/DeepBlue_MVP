@@ -15,7 +15,7 @@ class DataCache:
     def __init__(self, ttl_seconds: int = 300):
         """
         Initialize the cache.
-        
+
         Args:
             ttl_seconds: Time to live for cached items in seconds (default: 5 minutes)
         """
@@ -26,11 +26,11 @@ class DataCache:
     def get(self, symbol: str, period: str) -> Optional[Any]:
         """
         Get a value from the cache.
-        
+
         Args:
             symbol: Stock symbol
             period: Time period
-            
+
         Returns:
             Cached value if exists and not expired, None otherwise
         """
@@ -38,18 +38,18 @@ class DataCache:
         with self._lock:
             if key not in self._cache:
                 return None
-            
+
             entry = self._cache[key]
-            if time.time() - entry['timestamp'] > self._ttl:
+            if time.time() - entry["timestamp"] > self._ttl:
                 del self._cache[key]
                 return None
-            
-            return entry['value']
+
+            return entry["value"]
 
     def set(self, symbol: str, period: str, value: Any) -> None:
         """
         Set a value in the cache.
-        
+
         Args:
             symbol: Stock symbol
             period: Time period
@@ -57,10 +57,7 @@ class DataCache:
         """
         key = f"{symbol.upper()}_{period}"
         with self._lock:
-            self._cache[key] = {
-                'value': value,
-                'timestamp': time.time()
-            }
+            self._cache[key] = {"value": value, "timestamp": time.time()}
 
     def clear(self) -> None:
         """Clear all cached items."""
