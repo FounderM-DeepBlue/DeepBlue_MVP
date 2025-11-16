@@ -2,6 +2,7 @@
 Script to create encrypted configuration file.
 """
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -45,8 +46,16 @@ def create_encrypted_config():
         json.dump({"encrypted_data": encrypted_config}, f)
 
     print(f"Encrypted configuration created: {config_file}")
-    print(f"Master password: {protector.master_password}")
-    print("WARNING: Save this password securely - it's needed to decrypt the config!")
+
+    if os.getenv("GITHUB_ACTIONS") == "true":
+        # Running in GitHub Actions: do NOT print the actual password
+        print("Master password generated and stored. It is not printed in CI logs.")
+    else:
+        # Local development: show the password so the developer can store it
+        print(f"Master password: {protector.master_password}")
+        print(
+            "WARNING: Save this password securely - it is needed to decrypt the config."
+        )
 
 
 if __name__ == "__main__":
