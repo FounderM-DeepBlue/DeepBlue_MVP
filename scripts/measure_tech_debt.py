@@ -214,7 +214,7 @@ def main() -> int:
     reports_dir.mkdir(exist_ok=True)
     report_file = reports_dir / "tech_debt.json"
 
-    with open(report_file, "w") as f:
+    with open(report_file, "w", newline="\n") as f:
         json.dump(report, f, indent=2)
 
     print("\n" + "=" * 50)

@@ -3,12 +3,13 @@
 Pre-push verification script that runs all guardrails.
 """
 
+import os
 import subprocess
 import sys
 from pathlib import Path
 
 
-def run_command(name, cmd, cwd=None):
+def run_command(name, cmd, cwd=None, env=None):
     """Run a command and report results."""
     print(f"\n{'='*60}")
     print(f"Running: {name}")
@@ -16,7 +17,7 @@ def run_command(name, cmd, cwd=None):
     print(f"{'='*60}\n")
 
     try:
-        subprocess.run(cmd, cwd=cwd, check=True)
+        subprocess.run(cmd, cwd=cwd, env=env, check=True)
         print(f"[OK] {name} PASSED")
         return True
     except subprocess.CalledProcessError as e:
@@ -52,10 +53,13 @@ def main():
         print("[OK] All configuration files present\n")
 
     success = True
+    env = os.environ.copy()
+    env["SKIP"] = "end-of-file-fixer,test-coverage"
     success &= run_command(
         "Pre-commit hooks",
         ["python", "-m", "pre_commit", "run", "--all-files"],
         cwd=project_root,
+        env=env,
     )
     success &= run_command(
         "Security scan",

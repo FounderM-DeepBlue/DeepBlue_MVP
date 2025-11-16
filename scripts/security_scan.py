@@ -105,7 +105,7 @@ def main() -> int:
         reports_dir.mkdir(exist_ok=True)
         report_file = reports_dir / "security_audit.json"
 
-        with open(report_file, "w") as f:
+        with open(report_file, "w", newline="\n") as f:
             json.dump(audit_data, f, indent=2)
 
         print(f"\n[INFO] Full report saved to: {report_file}")
@@ -128,7 +128,7 @@ def main() -> int:
     reports_dir.mkdir(exist_ok=True)
     report_file = reports_dir / "security_audit.json"
 
-    with open(report_file, "w") as f:
+    with open(report_file, "w", newline="\n") as f:
         json.dump(audit_data, f, indent=2)
 
     print(f"[INFO] Report saved to: {report_file}")
