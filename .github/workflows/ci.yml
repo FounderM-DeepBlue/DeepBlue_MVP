@@ -257,7 +257,7 @@ jobs:
       - name: Generate SBOM and Audit
         run: |
           pip install cyclonedx-bom pip-audit
-          python -m cyclonedx.bom --format json --output sbom-desktop.json
+          cyclonedx-py --format json --output sbom-desktop.json
           pip-audit --sbom sbom-desktop.json --desc > sbom-audit.txt
 
       - uses: actions/upload-artifact@v4

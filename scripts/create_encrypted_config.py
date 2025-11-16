@@ -44,9 +44,9 @@ def create_encrypted_config():
     with open(config_file, "w") as f:
         json.dump({"encrypted_data": encrypted_config}, f)
 
-    print(f"✅ Encrypted configuration created: {config_file}")
-    print(f"🔑 Master password: {protector.master_password}")
-    print("⚠️  Save this password securely - it's needed to decrypt the config!")
+    print(f"Encrypted configuration created: {config_file}")
+    print(f"Master password: {protector.master_password}")
+    print("WARNING: Save this password securely - it's needed to decrypt the config!")
 
 
 if __name__ == "__main__":

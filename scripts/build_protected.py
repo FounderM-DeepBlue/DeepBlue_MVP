@@ -205,6 +205,8 @@ def build_protected_executable(
 
     # Step 2: Build with PyInstaller
     print("Running PyInstaller...")
+    # When using a .spec file, only build-time options are allowed
+    # --specpath, --paths, --add-data, etc. are makespec options and NOT allowed
     try:
         import PyInstaller.__main__
 
@@ -215,8 +217,8 @@ def build_protected_executable(
                 str(build_dir),
                 "--workpath",
                 str(build_dir / "build"),
-                "--specpath",
-                str(build_dir),
+                "--clean",
+                "--noconfirm",
             ]
         )
     except ImportError:
@@ -231,8 +233,6 @@ def build_protected_executable(
                 str(build_dir),
                 "--workpath",
                 str(build_dir / "build"),
-                "--specpath",
-                str(build_dir),
                 "--clean",
                 "--noconfirm",
             ],
