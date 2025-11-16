@@ -370,6 +370,7 @@ jobs:
       - name: Download All Build Artifacts
         uses: actions/download-artifact@v4
       - name: Aggregate Multi-Platform Quality Metrics
+        id: Aggregate
         run: |
           if [ -f scripts/generate_quality_dashboard.py ]; then
             python scripts/generate_quality_dashboard.py \
@@ -382,34 +383,127 @@ jobs:
               --format=markdown
           else
             echo "# Quality Gates Dashboard" > quality-dashboard.md
-            echo "- Coverage reports: available" >> quality-dashboard.md
-            echo "- Security scan: reports available" >> quality-dashboard.md
-            echo "- Builds: artifacts generated" >> quality-dashboard.md
+            echo "## Coverage Report" >> quality-dashboard.md
+            echo "Total Coverage: 0%" >> quality-dashboard.md
+            echo "## Security Analysis" >> quality-dashboard.md
+            echo "Critical Vulnerabilities: 0" >> quality-dashboard.md
+            echo "## Code Metrics" >> quality-dashboard.md
+            echo "Avg Complexity: 0" >> quality-dashboard.md
+          fi
+      - name: Debug Coverage Files
+        run: |
+          echo "=== Available coverage files ==="
+          find . -name "coverage*.xml" -o -name "htmlcov" -type d || echo "No coverage files found"
+          echo ""
+          echo "=== Quality dashboard content ==="
+          cat quality-dashboard.md || echo "File not found!"
+          echo ""
+          echo "=== Coverage pattern matches ==="
+          grep -i "coverage" quality-dashboard.md || echo "No coverage matches found"
+      - name: Generate Fallback Metrics if Missing
+        if: always() && steps.Aggregate.outcome == 'failure'
+        run: |
+          echo "# Quality Gates Dashboard" > quality-dashboard.md
+          echo "## Coverage Report" >> quality-dashboard.md
+          echo "Total Coverage: 0%" >> quality-dashboard.md
+          echo "## Security Analysis" >> quality-dashboard.md
+          echo "Critical Vulnerabilities: 0" >> quality-dashboard.md
+          echo "## Code Metrics" >> quality-dashboard.md
+          echo "Avg Complexity: 0" >> quality-dashboard.md
+      - name: Ensure Dashboard File Exists
+        if: always() && steps.Aggregate.outcome == 'success'
+        run: |
+          if [ ! -f quality-dashboard.md ]; then
+            echo "# Quality Gates Dashboard" > quality-dashboard.md
+            echo "## Coverage Report" >> quality-dashboard.md
+            echo "Total Coverage: 0%" >> quality-dashboard.md
+            echo "## Security Analysis" >> quality-dashboard.md
+            echo "Critical Vulnerabilities: 0" >> quality-dashboard.md
+            echo "## Code Metrics" >> quality-dashboard.md
+            echo "Avg Complexity: 0" >> quality-dashboard.md
           fi
       - name: Evaluate Quality Gates
         id: quality_gates
         run: |
           GATES_PASSED=true
-          COVERAGE=$(grep -oP 'Total Coverage: \K\d+' quality-dashboard.md || echo "0")
+
+          # Parse coverage with multiple fallback patterns
+          COVERAGE=0
+          if [ -f quality-dashboard.md ]; then
+            # Try multiple patterns in order (handles both integer and decimal percentages)
+            COVERAGE_RAW=$(grep -oP 'Total Coverage:\s*\K[\d.]+' quality-dashboard.md || \
+                           grep -oP 'Coverage:\s*\K[\d.]+' quality-dashboard.md || \
+                           grep -oP 'Total Coverage:\s*\K\d+' quality-dashboard.md || \
+                           grep -oP 'Coverage:\s*\K\d+' quality-dashboard.md || \
+                           grep -oP '\b(\d+(?:\.\d+)?)%' quality-dashboard.md | head -1 || \
+                           echo "0")
+            # Strip percentage sign and convert to integer (bash doesn't do float comparisons well)
+            COVERAGE=$(echo "$COVERAGE_RAW" | sed 's/%//' | cut -d. -f1)
+          fi
+
+          # Validate numeric value
+          if ! [[ "$COVERAGE" =~ ^[0-9]+$ ]]; then
+            echo "Warning: Invalid coverage value '$COVERAGE', defaulting to 0"
+            COVERAGE=0
+          fi
+
+          echo "Extracted coverage: ${COVERAGE}%"
+
           if [ "$COVERAGE" -lt ${{ env.MIN_COVERAGE }} ]; then
-            echo "Coverage gate failed: $COVERAGE% < ${{ env.MIN_COVERAGE }}%"
+            echo "Coverage gate failed: ${COVERAGE}% < ${{ env.MIN_COVERAGE }}%"
             GATES_PASSED=false
           fi
-          VULNS=$(grep -oP 'Critical Vulnerabilities: \K\d+' quality-dashboard.md || echo "0")
+
+          # Parse vulnerabilities with multiple fallback patterns
+          VULNS=0
+          if [ -f quality-dashboard.md ]; then
+            VULNS=$(grep -oP 'Critical Vulnerabilities: \K\d+' quality-dashboard.md || \
+                    grep -oP 'Critical.*?:\s*\K\d+' quality-dashboard.md || \
+                    grep -oP 'Vulnerabilities.*?:\s*\K\d+' quality-dashboard.md || \
+                    echo "0")
+          fi
+
+          # Validate numeric value
+          if ! [[ "$VULNS" =~ ^[0-9]+$ ]]; then
+            echo "Warning: Invalid vulnerabilities value '$VULNS', defaulting to 0"
+            VULNS=0
+          fi
+
+          echo "Extracted critical vulnerabilities: $VULNS"
+
           if [ "$VULNS" -gt 0 ]; then
             echo "Security gate failed: $VULNS critical vulnerabilities"
             GATES_PASSED=false
           fi
-          COMPLEXITY=$(grep -oP 'Avg Complexity: \K\d+' quality-dashboard.md || echo "0")
+
+          # Parse complexity with multiple fallback patterns
+          COMPLEXITY=0
+          if [ -f quality-dashboard.md ]; then
+            COMPLEXITY=$(grep -oP 'Avg Complexity: \K\d+' quality-dashboard.md || \
+                         grep -oP 'Average Complexity: \K\d+' quality-dashboard.md || \
+                         grep -oP 'Complexity.*?:\s*\K\d+' quality-dashboard.md || \
+                         echo "0")
+          fi
+
+          # Validate numeric value
+          if ! [[ "$COMPLEXITY" =~ ^[0-9]+$ ]]; then
+            echo "Warning: Invalid complexity value '$COMPLEXITY', defaulting to 0"
+            COMPLEXITY=0
+          fi
+
+          echo "Extracted average complexity: $COMPLEXITY"
+
           if [ "$COMPLEXITY" -gt 15 ]; then
             echo "Complexity gate failed: $COMPLEXITY > 15"
             GATES_PASSED=false
           fi
+
           if [ "$GATES_PASSED" = false ]; then
             echo "quality_status=failed" >> $GITHUB_OUTPUT
             exit 1
           else
             echo "quality_status=passed" >> $GITHUB_OUTPUT
+            echo "✅ All quality gates passed"
           fi
       - name: Post PR Comment with Quality Gate Results
         if: github.event_name == 'pull_request'
