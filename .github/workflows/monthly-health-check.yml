@@ -1,0 +1,136 @@
+name: Monthly Health Check
+
+on:
+  schedule:
+    # Run on the 1st day of every month at 00:00 UTC
+    - cron: '0 0 1 * *'
+  workflow_dispatch:  # Allow manual triggering
+
+env:
+  PYTHON_VERSION: '3.11'
+
+jobs:
+  health-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements-dev.txt
+
+      - name: Run tech debt analysis
+        run: |
+          python scripts/measure_tech_debt.py
+
+      - name: Run security scan
+        run: |
+          pip install pip-audit
+          python scripts/security_scan.py || true  # Don't fail workflow, just report
+
+      - name: Upload tech debt report
+        uses: actions/upload-artifact@v4
+        with:
+          name: tech-debt-report
+          path: reports/tech_debt.json
+          retention-days: 90
+
+      - name: Upload security report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: security-report
+          path: reports/security_audit.json
+          retention-days: 90
+
+      - name: Create GitHub issue if metrics degrade
+        uses: actions/github-script@v6
+        if: always()
+        with:
+          script: |
+            const fs = require('fs');
+            const path = require('path');
+
+            // Read tech debt report
+            let techDebtData = null;
+            try {
+              const techDebtPath = 'reports/tech_debt.json';
+              if (fs.existsSync(techDebtPath)) {
+                techDebtData = JSON.parse(fs.readFileSync(techDebtPath, 'utf8'));
+              }
+            } catch (e) {
+              console.log('Could not read tech debt report:', e.message);
+            }
+
+            // Read security report
+            let securityData = null;
+            try {
+              const securityPath = 'reports/security_audit.json';
+              if (fs.existsSync(securityPath)) {
+                securityData = JSON.parse(fs.readFileSync(securityPath, 'utf8'));
+              }
+            } catch (e) {
+              console.log('Could not read security report:', e.message);
+            }
+
+            // Check for issues
+            const issues = [];
+
+            if (techDebtData) {
+              const highComplexity = techDebtData.summary?.high_complexity_functions_count || 0;
+              const totalTodos = techDebtData.summary?.total_todo_comments || 0;
+
+              if (highComplexity > 5) {
+                issues.push(`[WARNING] High complexity functions: ${highComplexity} functions exceed complexity threshold (>15 CC)`);
+              }
+
+              if (totalTodos > 20) {
+                issues.push(`[INFO] Technical debt markers: ${totalTodos} TODO/FIXME/HACK comments found`);
+              }
+            }
+
+            if (securityData) {
+              const vulnerabilities = securityData.vulnerabilities || [];
+              const criticalVulns = vulnerabilities.filter(v =>
+                ['HIGH', 'CRITICAL'].includes(v.severity?.toUpperCase())
+              );
+
+              if (criticalVulns.length > 0) {
+                issues.push(`[SECURITY] Security: ${criticalVulns.length} HIGH/CRITICAL vulnerabilities detected`);
+              }
+            }
+
+            // Create issue if problems found
+            if (issues.length > 0) {
+              const issuesList = issues.map(i => '- ' + i).join('\n');
+              const body = '## Monthly Health Check Report\n\n' +
+                'Generated: ' + new Date().toISOString() + '\n\n' +
+                '### Issues Detected:\n' +
+                issuesList + '\n\n' +
+                '### Next Steps:\n' +
+                '- Review tech debt report: `reports/tech_debt.json`\n' +
+                '- Review security report: `reports/security_audit.json`\n' +
+                '- Address high complexity functions\n' +
+                '- Resolve technical debt markers\n' +
+                '- Update vulnerable dependencies\n\n' +
+                '---\n' +
+                '*This issue was automatically created by the monthly health check workflow.*\n';
+
+              await github.rest.issues.create({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                title: `[MONTHLY HEALTH CHECK] ${issues.length} Issue(s) Detected`,
+                body: body,
+                labels: ['health-check', 'automated', 'maintenance']
+              });
+
+              console.log('Created GitHub issue for health check findings');
+            } else {
+              console.log('[OK] No issues detected - health check passed');
+            }

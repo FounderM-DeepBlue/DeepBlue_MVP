@@ -1,0 +1,30 @@
+# Code owners for automated code review assignments
+# See: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
+
+# Global owner - all files default to this owner
+* @HelloHyman
+
+# Module-specific ownership
+/src/config/ @HelloHyman
+/src/data/ @HelloHyman
+/src/ui/ @HelloHyman
+/src/services/ @HelloHyman
+/src/utils/ @HelloHyman
+/src/protection/ @HelloHyman
+
+# Configuration files
+/.github/ @HelloHyman
+/.pre-commit-config.yaml @HelloHyman
+/pyproject.toml @HelloHyman
+/requirements*.txt @HelloHyman
+
+# Scripts
+/scripts/ @HelloHyman
+
+# Tests
+/tests/ @HelloHyman
+
+# Documentation
+/docs/ @HelloHyman
+/README.md @HelloHyman
+/CHANGELOG.md @HelloHyman

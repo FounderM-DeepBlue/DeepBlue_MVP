@@ -7,14 +7,14 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Dict, Optional, Tuple
 
 from ...config.dependencies import YFINANCE_AVAILABLE
-from ...data.fundamental_analysis import (
+from ...services.fundamental_analysis import (
     compute_positive_quarterly_revenue_growth,
     fetch_company_data,
     fundamental_score,
     get_upcoming_earnings_call,
 )
-from ...data.options_analysis import evaluate_options
-from ...data.yahoo_client import YahooClient
+from ...services.options_analysis import evaluate_options
+from ...services.yahoo_client import YahooClient
 from ...utils.validators import SymbolValidator
 
 

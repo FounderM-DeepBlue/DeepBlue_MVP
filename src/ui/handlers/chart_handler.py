@@ -8,6 +8,7 @@ from typing import Any, Dict, Optional
 import flet as ft
 import pandas as pd
 
+from ...data.yahoo_client import YahooClient
 from ...utils.validators import DataValidator
 
 
@@ -101,8 +102,6 @@ class ChartHandler:
             df = data_cache.get(current_symbol, period)
 
             if df is None:
-                import yfinance as yf
-
                 from ...config.dependencies import YFINANCE_AVAILABLE
                 from ...utils.exceptions import StockDataError
 
@@ -111,8 +110,9 @@ class ChartHandler:
                         "yfinance is not available. Please install it with: pip install yfinance"
                     )
 
-                stock = yf.Ticker(current_symbol)
-                df = stock.history(period=period)
+                # Use YahooClient instead of direct yfinance import (architecture compliance)
+                client = YahooClient(current_symbol)
+                df = client.history(period=period, interval="1d")
 
                 if df.empty:
                     raise StockDataError(
@@ -131,7 +131,7 @@ class ChartHandler:
                     logger.error(f"Data validation failed: {error_msg}")
                 raise ValueError(f"Invalid price data: {error_msg}")
 
-            from ...data.technical_analysis import calculate_indicators
+            from ...services.technical_analysis import calculate_indicators
 
             df_ind = calculate_indicators(df)
             set_current_df = self._resolve("set_current_df")
@@ -168,27 +168,24 @@ class ChartHandler:
         """Render chart artefacts and refresh dependent UI pieces."""
         try:
             import numpy as np
-            import yfinance as yf
 
             from ...config.dependencies import PLOTLY_AVAILABLE
-            from ...data.technical_analysis import (
+            from ...services.technical_analysis import (
                 calculate_indicators,
                 calculate_price_forecast,
-                get_deep_entry_price,
-                get_early_entry_price,
-                get_mid_entry_price,
             )
+            from ...services.technical_entries import compute_entry_prices
 
             if not PLOTLY_AVAILABLE:
                 raise ImportError(
                     "Plotly not available. Please install with: pip install plotly"
                 )
 
-            early_entry_price = get_early_entry_price(df_ind)
-            mid_entry_price = get_mid_entry_price(df_ind, early_entry=early_entry_price)
-            deep_entry_price = get_deep_entry_price(
-                df_ind, early_entry=early_entry_price, mid_entry=mid_entry_price
-            )
+            (
+                early_entry_price,
+                mid_entry_price,
+                deep_entry_price,
+            ) = compute_entry_prices(df_ind)
 
             last_rsi = (
                 df_ind["RSI"].iloc[-1]
@@ -209,8 +206,9 @@ class ChartHandler:
                 print(
                     f"Calculating price forecast for {self._resolve('current_symbol')} (always using 2y data)..."
                 )
-                forecast_stock = yf.Ticker(self._resolve("current_symbol"))
-                df_2y = forecast_stock.history(period="2y")
+                # Use YahooClient instead of direct yfinance import (architecture compliance)
+                forecast_client = YahooClient(self._resolve("current_symbol"))
+                df_2y = forecast_client.history(period="2y", interval="1d")
 
                 if not df_2y.empty:
                     df_2y = df_2y[["Open", "High", "Low", "Close", "Volume"]].copy()

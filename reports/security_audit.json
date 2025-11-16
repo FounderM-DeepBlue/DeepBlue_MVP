@@ -1,0 +1,1120 @@
+{
+  "dependencies": [
+    {
+      "name": "alabaster",
+      "version": "1.0.0",
+      "vulns": []
+    },
+    {
+      "name": "altgraph",
+      "version": "0.17.4",
+      "vulns": []
+    },
+    {
+      "name": "annotated-types",
+      "version": "0.7.0",
+      "vulns": []
+    },
+    {
+      "name": "anyio",
+      "version": "4.11.0",
+      "vulns": []
+    },
+    {
+      "name": "asttokens",
+      "version": "3.0.0",
+      "vulns": []
+    },
+    {
+      "name": "attrs",
+      "version": "25.3.0",
+      "vulns": []
+    },
+    {
+      "name": "auto-py-to-exe",
+      "version": "2.48.1",
+      "vulns": []
+    },
+    {
+      "name": "autocommand",
+      "version": "2.2.2",
+      "vulns": []
+    },
+    {
+      "name": "babel",
+      "version": "2.17.0",
+      "vulns": []
+    },
+    {
+      "name": "bandit",
+      "version": "1.8.6",
+      "vulns": []
+    },
+    {
+      "name": "beautifulsoup4",
+      "version": "4.13.5",
+      "vulns": []
+    },
+    {
+      "name": "black",
+      "version": "25.11.0",
+      "vulns": []
+    },
+    {
+      "name": "blinker",
+      "version": "1.9.0",
+      "vulns": []
+    },
+    {
+      "name": "boolean-py",
+      "version": "5.0",
+      "vulns": []
+    },
+    {
+      "name": "bottle",
+      "version": "0.13.4",
+      "vulns": []
+    },
+    {
+      "name": "bottle-websocket",
+      "version": "0.2.9",
+      "vulns": []
+    },
+    {
+      "name": "bracex",
+      "version": "2.6",
+      "vulns": []
+    },
+    {
+      "name": "bump-my-version",
+      "version": "1.2.4",
+      "vulns": []
+    },
+    {
+      "name": "cachecontrol",
+      "version": "0.14.4",
+      "vulns": []
+    },
+    {
+      "name": "cachetools",
+      "version": "6.2.1",
+      "vulns": []
+    },
+    {
+      "name": "cattrs",
+      "version": "25.2.0",
+      "vulns": []
+    },
+    {
+      "name": "certifi",
+      "version": "2025.10.5",
+      "vulns": []
+    },
+    {
+      "name": "cffi",
+      "version": "2.0.0",
+      "vulns": []
+    },
+    {
+      "name": "cfgv",
+      "version": "3.4.0",
+      "vulns": []
+    },
+    {
+      "name": "chardet",
+      "version": "5.2.0",
+      "vulns": []
+    },
+    {
+      "name": "charset-normalizer",
+      "version": "3.4.3",
+      "vulns": []
+    },
+    {
+      "name": "choreographer",
+      "version": "1.1.1",
+      "vulns": []
+    },
+    {
+      "name": "click",
+      "version": "8.2.1",
+      "vulns": []
+    },
+    {
+      "name": "colorama",
+      "version": "0.4.6",
+      "vulns": []
+    },
+    {
+      "name": "comm",
+      "version": "0.2.3",
+      "vulns": []
+    },
+    {
+      "name": "contourpy",
+      "version": "1.3.3",
+      "vulns": []
+    },
+    {
+      "name": "coverage",
+      "version": "7.11.3",
+      "vulns": []
+    },
+    {
+      "name": "cryptography",
+      "version": "46.0.3",
+      "vulns": []
+    },
+    {
+      "name": "curl-cffi",
+      "version": "0.13.0",
+      "vulns": []
+    },
+    {
+      "name": "cycler",
+      "version": "0.12.1",
+      "vulns": []
+    },
+    {
+      "name": "cyclonedx-python-lib",
+      "version": "9.1.0",
+      "vulns": []
+    },
+    {
+      "name": "dash",
+      "version": "3.2.0",
+      "vulns": []
+    },
+    {
+      "name": "dash-bootstrap-components",
+      "version": "2.0.4",
+      "vulns": []
+    },
+    {
+      "name": "debugpy",
+      "version": "1.8.16",
+      "vulns": []
+    },
+    {
+      "name": "decorator",
+      "version": "5.2.1",
+      "vulns": []
+    },
+    {
+      "name": "defusedxml",
+      "version": "0.7.1",
+      "vulns": []
+    },
+    {
+      "name": "distlib",
+      "version": "0.4.0",
+      "vulns": []
+    },
+    {
+      "name": "docutils",
+      "version": "0.21.2",
+      "vulns": []
+    },
+    {
+      "name": "eel",
+      "version": "0.18.2",
+      "vulns": []
+    },
+    {
+      "name": "et-xmlfile",
+      "version": "2.0.0",
+      "vulns": []
+    },
+    {
+      "name": "executing",
+      "version": "2.2.0",
+      "vulns": []
+    },
+    {
+      "name": "filelock",
+      "version": "3.20.0",
+      "vulns": []
+    },
+    {
+      "name": "flake8",
+      "version": "7.3.0",
+      "vulns": []
+    },
+    {
+      "name": "flask",
+      "version": "3.1.2",
+      "vulns": []
+    },
+    {
+      "name": "flet",
+      "version": "0.28.3",
+      "vulns": []
+    },
+    {
+      "name": "flet-desktop",
+      "version": "0.28.3",
+      "vulns": []
+    },
+    {
+      "name": "fonttools",
+      "version": "4.59.2",
+      "vulns": []
+    },
+    {
+      "name": "frozendict",
+      "version": "2.4.6",
+      "vulns": []
+    },
+    {
+      "name": "future",
+      "version": "1.0.0",
+      "vulns": []
+    },
+    {
+      "name": "gevent",
+      "version": "25.9.1",
+      "vulns": []
+    },
+    {
+      "name": "gevent-websocket",
+      "version": "0.10.1",
+      "vulns": []
+    },
+    {
+      "name": "greenlet",
+      "version": "3.2.4",
+      "vulns": []
+    },
+    {
+      "name": "gunicorn",
+      "version": "23.0.0",
+      "vulns": []
+    },
+    {
+      "name": "h11",
+      "version": "0.16.0",
+      "vulns": []
+    },
+    {
+      "name": "httpcore",
+      "version": "1.0.9",
+      "vulns": []
+    },
+    {
+      "name": "httpx",
+      "version": "0.28.1",
+      "vulns": []
+    },
+    {
+      "name": "hypothesis",
+      "version": "6.148.0",
+      "vulns": []
+    },
+    {
+      "name": "identify",
+      "version": "2.6.15",
+      "vulns": []
+    },
+    {
+      "name": "idna",
+      "version": "3.10",
+      "vulns": []
+    },
+    {
+      "name": "imagesize",
+      "version": "1.4.1",
+      "vulns": []
+    },
+    {
+      "name": "importlib-metadata",
+      "version": "8.7.0",
+      "vulns": []
+    },
+    {
+      "name": "importlib-resources",
+      "version": "6.5.2",
+      "vulns": []
+    },
+    {
+      "name": "iniconfig",
+      "version": "2.1.0",
+      "vulns": []
+    },
+    {
+      "name": "ipykernel",
+      "version": "6.30.1",
+      "vulns": []
+    },
+    {
+      "name": "ipython",
+      "version": "9.4.0",
+      "vulns": []
+    },
+    {
+      "name": "ipython-pygments-lexers",
+      "version": "1.1.1",
+      "vulns": []
+    },
+    {
+      "name": "isort",
+      "version": "7.0.0",
+      "vulns": []
+    },
+    {
+      "name": "itsdangerous",
+      "version": "2.2.0",
+      "vulns": []
+    },
+    {
+      "name": "jaraco-classes",
+      "version": "3.4.0",
+      "vulns": []
+    },
+    {
+      "name": "jaraco-collections",
+      "version": "5.2.1",
+      "vulns": []
+    },
+    {
+      "name": "jaraco-context",
+      "version": "6.0.1",
+      "vulns": []
+    },
+    {
+      "name": "jaraco-envs",
+      "version": "2.6.0",
+      "vulns": []
+    },
+    {
+      "name": "jaraco-functools",
+      "version": "4.3.0",
+      "vulns": []
+    },
+    {
+      "name": "jaraco-text",
+      "version": "4.0.0",
+      "vulns": []
+    },
+    {
+      "name": "jedi",
+      "version": "0.19.2",
+      "vulns": []
+    },
+    {
+      "name": "jinja2",
+      "version": "3.1.6",
+      "vulns": []
+    },
+    {
+      "name": "jupyter-client",
+      "version": "8.6.3",
+      "vulns": []
+    },
+    {
+      "name": "jupyter-core",
+      "version": "5.8.1",
+      "vulns": []
+    },
+    {
+      "name": "kaleido",
+      "version": "1.1.0",
+      "vulns": []
+    },
+    {
+      "name": "kiwisolver",
+      "version": "1.4.9",
+      "vulns": []
+    },
+    {
+      "name": "license-expression",
+      "version": "30.4.4",
+      "vulns": []
+    },
+    {
+      "name": "logistro",
+      "version": "1.1.0",
+      "vulns": []
+    },
+    {
+      "name": "markdown-it-py",
+      "version": "4.0.0",
+      "vulns": []
+    },
+    {
+      "name": "markupsafe",
+      "version": "3.0.3",
+      "vulns": []
+    },
+    {
+      "name": "matplotlib",
+      "version": "3.10.5",
+      "vulns": []
+    },
+    {
+      "name": "matplotlib-inline",
+      "version": "0.1.7",
+      "vulns": []
+    },
+    {
+      "name": "mccabe",
+      "version": "0.7.0",
+      "vulns": []
+    },
+    {
+      "name": "mdurl",
+      "version": "0.1.2",
+      "vulns": []
+    },
+    {
+      "name": "more-itertools",
+      "version": "10.8.0",
+      "vulns": []
+    },
+    {
+      "name": "mplfinance",
+      "version": "0.12.10b0",
+      "vulns": []
+    },
+    {
+      "name": "msgpack",
+      "version": "1.1.2",
+      "vulns": []
+    },
+    {
+      "name": "multitasking",
+      "version": "0.0.12",
+      "vulns": []
+    },
+    {
+      "name": "mypy",
+      "version": "1.18.2",
+      "vulns": []
+    },
+    {
+      "name": "mypy-extensions",
+      "version": "1.1.0",
+      "vulns": []
+    },
+    {
+      "name": "narwhals",
+      "version": "2.6.0",
+      "vulns": []
+    },
+    {
+      "name": "nest-asyncio",
+      "version": "1.6.0",
+      "vulns": []
+    },
+    {
+      "name": "networkx",
+      "version": "3.5",
+      "vulns": []
+    },
+    {
+      "name": "nodeenv",
+      "version": "1.9.1",
+      "vulns": []
+    },
+    {
+      "name": "numpy",
+      "version": "2.3.2",
+      "vulns": []
+    },
+    {
+      "name": "oauthlib",
+      "version": "3.3.1",
+      "vulns": []
+    },
+    {
+      "name": "openpyxl",
+      "version": "3.1.5",
+      "vulns": []
+    },
+    {
+      "name": "orjson",
+      "version": "3.11.3",
+      "vulns": []
+    },
+    {
+      "name": "outcome",
+      "version": "1.3.0.post0",
+      "vulns": []
+    },
+    {
+      "name": "packageurl-python",
+      "version": "0.17.5",
+      "vulns": []
+    },
+    {
+      "name": "packaging",
+      "version": "25.0",
+      "vulns": []
+    },
+    {
+      "name": "pandas",
+      "version": "2.3.1",
+      "vulns": []
+    },
+    {
+      "name": "pandas-stubs",
+      "version": "2.3.2.250926",
+      "vulns": []
+    },
+    {
+      "name": "parso",
+      "version": "0.8.5",
+      "vulns": []
+    },
+    {
+      "name": "path",
+      "version": "17.1.1",
+      "vulns": []
+    },
+    {
+      "name": "pathspec",
+      "version": "0.12.1",
+      "vulns": []
+    },
+    {
+      "name": "peewee",
+      "version": "3.18.2",
+      "vulns": []
+    },
+    {
+      "name": "pefile",
+      "version": "2023.2.7",
+      "vulns": []
+    },
+    {
+      "name": "pillow",
+      "version": "11.3.0",
+      "vulns": []
+    },
+    {
+      "name": "pip",
+      "version": "25.3",
+      "vulns": []
+    },
+    {
+      "name": "pip-api",
+      "version": "0.0.34",
+      "vulns": []
+    },
+    {
+      "name": "pip-audit",
+      "version": "2.9.0",
+      "vulns": []
+    },
+    {
+      "name": "pip-requirements-parser",
+      "version": "32.0.1",
+      "vulns": []
+    },
+    {
+      "name": "platformdirs",
+      "version": "4.5.0",
+      "vulns": []
+    },
+    {
+      "name": "plotly",
+      "version": "6.3.1",
+      "vulns": []
+    },
+    {
+      "name": "pluggy",
+      "version": "1.6.0",
+      "vulns": []
+    },
+    {
+      "name": "pre-commit",
+      "version": "4.4.0",
+      "vulns": []
+    },
+    {
+      "name": "prompt-toolkit",
+      "version": "3.0.52",
+      "vulns": []
+    },
+    {
+      "name": "protobuf",
+      "version": "6.32.0",
+      "vulns": []
+    },
+    {
+      "name": "psutil",
+      "version": "7.0.0",
+      "vulns": []
+    },
+    {
+      "name": "pure-eval",
+      "version": "0.2.3",
+      "vulns": []
+    },
+    {
+      "name": "py",
+      "version": "1.11.0",
+      "vulns": [
+        {
+          "id": "PYSEC-2022-42969",
+          "fix_versions": [],
+          "aliases": [
+            "GHSA-w596-4wvx-j9j6",
+            "CVE-2022-42969"
+          ],
+          "description": "The py library through 1.11.0 for Python allows remote attackers to conduct a ReDoS (Regular expression Denial of Service) attack via a Subversion repository with crafted info data, because the InfoSvnCommand argument is mishandled."
+        }
+      ]
+    },
+    {
+      "name": "py-cpuinfo",
+      "version": "9.0.0",
+      "vulns": []
+    },
+    {
+      "name": "py-serializable",
+      "version": "2.1.0",
+      "vulns": []
+    },
+    {
+      "name": "pyarmor",
+      "version": "9.1.9",
+      "vulns": []
+    },
+    {
+      "name": "pyarmor-cli-core",
+      "version": "7.6.8",
+      "vulns": []
+    },
+    {
+      "name": "pycodestyle",
+      "version": "2.14.0",
+      "vulns": []
+    },
+    {
+      "name": "pycparser",
+      "version": "2.22",
+      "vulns": []
+    },
+    {
+      "name": "pydantic",
+      "version": "2.12.4",
+      "vulns": []
+    },
+    {
+      "name": "pydantic-core",
+      "version": "2.41.5",
+      "vulns": []
+    },
+    {
+      "name": "pydantic-settings",
+      "version": "2.12.0",
+      "vulns": []
+    },
+    {
+      "name": "pyflakes",
+      "version": "3.4.0",
+      "vulns": []
+    },
+    {
+      "name": "pygments",
+      "version": "2.19.2",
+      "vulns": []
+    },
+    {
+      "name": "pyinstaller",
+      "version": "6.16.0",
+      "vulns": []
+    },
+    {
+      "name": "pyinstaller-hooks-contrib",
+      "version": "2025.9",
+      "vulns": []
+    },
+    {
+      "name": "pyparsing",
+      "version": "3.2.3",
+      "vulns": []
+    },
+    {
+      "name": "pyproject-api",
+      "version": "1.10.0",
+      "vulns": []
+    },
+    {
+      "name": "pysocks",
+      "version": "1.7.1",
+      "vulns": []
+    },
+    {
+      "name": "pytest",
+      "version": "8.4.2",
+      "vulns": []
+    },
+    {
+      "name": "pytest-benchmark",
+      "version": "5.2.3",
+      "vulns": []
+    },
+    {
+      "name": "pytest-cov",
+      "version": "7.0.0",
+      "vulns": []
+    },
+    {
+      "name": "pytest-flakefinder",
+      "version": "1.1.0",
+      "vulns": []
+    },
+    {
+      "name": "pytest-rerunfailures",
+      "version": "16.1",
+      "vulns": []
+    },
+    {
+      "name": "pytest-timeout",
+      "version": "2.4.0",
+      "vulns": []
+    },
+    {
+      "name": "python-dateutil",
+      "version": "2.9.0.post0",
+      "vulns": []
+    },
+    {
+      "name": "python-dotenv",
+      "version": "1.2.1",
+      "vulns": []
+    },
+    {
+      "name": "python-slugify",
+      "version": "8.0.4",
+      "vulns": []
+    },
+    {
+      "name": "pytokens",
+      "version": "0.3.0",
+      "vulns": []
+    },
+    {
+      "name": "pytz",
+      "version": "2025.2",
+      "vulns": []
+    },
+    {
+      "name": "pywin32",
+      "version": "311",
+      "vulns": []
+    },
+    {
+      "name": "pywin32-ctypes",
+      "version": "0.2.3",
+      "vulns": []
+    },
+    {
+      "name": "pyyaml",
+      "version": "6.0.3",
+      "vulns": []
+    },
+    {
+      "name": "pyzmq",
+      "version": "27.0.2",
+      "vulns": []
+    },
+    {
+      "name": "questionary",
+      "version": "2.1.1",
+      "vulns": []
+    },
+    {
+      "name": "repath",
+      "version": "0.9.0",
+      "vulns": []
+    },
+    {
+      "name": "requests",
+      "version": "2.32.4",
+      "vulns": []
+    },
+    {
+      "name": "requests-cache",
+      "version": "1.2.1",
+      "vulns": []
+    },
+    {
+      "name": "requests-file",
+      "version": "2.1.0",
+      "vulns": []
+    },
+    {
+      "name": "retry",
+      "version": "0.9.2",
+      "vulns": []
+    },
+    {
+      "name": "retrying",
+      "version": "1.4.2",
+      "vulns": []
+    },
+    {
+      "name": "rich",
+      "version": "14.2.0",
+      "vulns": []
+    },
+    {
+      "name": "rich-click",
+      "version": "1.9.4",
+      "vulns": []
+    },
+    {
+      "name": "roman-numerals-py",
+      "version": "3.1.0",
+      "vulns": []
+    },
+    {
+      "name": "scipy",
+      "version": "1.16.2",
+      "vulns": []
+    },
+    {
+      "name": "selenium",
+      "version": "4.38.0",
+      "vulns": []
+    },
+    {
+      "name": "setuptools",
+      "version": "80.9.0",
+      "vulns": []
+    },
+    {
+      "name": "simplejson",
+      "version": "3.20.2",
+      "vulns": []
+    },
+    {
+      "name": "six",
+      "version": "1.17.0",
+      "vulns": []
+    },
+    {
+      "name": "sniffio",
+      "version": "1.3.1",
+      "vulns": []
+    },
+    {
+      "name": "snowballstemmer",
+      "version": "3.0.1",
+      "vulns": []
+    },
+    {
+      "name": "sortedcontainers",
+      "version": "2.4.0",
+      "vulns": []
+    },
+    {
+      "name": "soupsieve",
+      "version": "2.8",
+      "vulns": []
+    },
+    {
+      "name": "sphinx",
+      "version": "8.2.3",
+      "vulns": []
+    },
+    {
+      "name": "sphinx-rtd-theme",
+      "version": "3.0.2",
+      "vulns": []
+    },
+    {
+      "name": "sphinxcontrib-applehelp",
+      "version": "2.0.0",
+      "vulns": []
+    },
+    {
+      "name": "sphinxcontrib-devhelp",
+      "version": "2.0.0",
+      "vulns": []
+    },
+    {
+      "name": "sphinxcontrib-htmlhelp",
+      "version": "2.1.0",
+      "vulns": []
+    },
+    {
+      "name": "sphinxcontrib-jquery",
+      "version": "4.1",
+      "vulns": []
+    },
+    {
+      "name": "sphinxcontrib-jsmath",
+      "version": "1.0.1",
+      "vulns": []
+    },
+    {
+      "name": "sphinxcontrib-qthelp",
+      "version": "2.0.0",
+      "vulns": []
+    },
+    {
+      "name": "sphinxcontrib-serializinghtml",
+      "version": "2.0.0",
+      "vulns": []
+    },
+    {
+      "name": "stack-data",
+      "version": "0.6.3",
+      "vulns": []
+    },
+    {
+      "name": "stevedore",
+      "version": "5.5.0",
+      "vulns": []
+    },
+    {
+      "name": "tenacity",
+      "version": "9.1.2",
+      "vulns": []
+    },
+    {
+      "name": "text-unidecode",
+      "version": "1.3",
+      "vulns": []
+    },
+    {
+      "name": "tldextract",
+      "version": "5.3.0",
+      "vulns": []
+    },
+    {
+      "name": "toml",
+      "version": "0.10.2",
+      "vulns": []
+    },
+    {
+      "name": "tomlkit",
+      "version": "0.13.3",
+      "vulns": []
+    },
+    {
+      "name": "tornado",
+      "version": "6.5.2",
+      "vulns": []
+    },
+    {
+      "name": "tox",
+      "version": "4.32.0",
+      "vulns": []
+    },
+    {
+      "name": "traitlets",
+      "version": "5.14.3",
+      "vulns": []
+    },
+    {
+      "name": "trio",
+      "version": "0.32.0",
+      "vulns": []
+    },
+    {
+      "name": "trio-websocket",
+      "version": "0.12.2",
+      "vulns": []
+    },
+    {
+      "name": "types-psutil",
+      "version": "7.0.0.20251115",
+      "vulns": []
+    },
+    {
+      "name": "types-pytz",
+      "version": "2025.2.0.20251108",
+      "vulns": []
+    },
+    {
+      "name": "types-retry",
+      "version": "0.9.9.20250322",
+      "vulns": []
+    },
+    {
+      "name": "typing-extensions",
+      "version": "4.15.0",
+      "vulns": []
+    },
+    {
+      "name": "typing-inspection",
+      "version": "0.4.2",
+      "vulns": []
+    },
+    {
+      "name": "tzdata",
+      "version": "2025.2",
+      "vulns": []
+    },
+    {
+      "name": "url-normalize",
+      "version": "2.2.1",
+      "vulns": []
+    },
+    {
+      "name": "urllib3",
+      "version": "2.5.0",
+      "vulns": []
+    },
+    {
+      "name": "virtualenv",
+      "version": "20.35.4",
+      "vulns": []
+    },
+    {
+      "name": "wcmatch",
+      "version": "10.1",
+      "vulns": []
+    },
+    {
+      "name": "wcwidth",
+      "version": "0.2.13",
+      "vulns": []
+    },
+    {
+      "name": "websocket-client",
+      "version": "1.9.0",
+      "vulns": []
+    },
+    {
+      "name": "websockets",
+      "version": "15.0.1",
+      "vulns": []
+    },
+    {
+      "name": "werkzeug",
+      "version": "3.1.3",
+      "vulns": []
+    },
+    {
+      "name": "wsproto",
+      "version": "1.2.0",
+      "vulns": []
+    },
+    {
+      "name": "yfinance",
+      "version": "0.2.65",
+      "vulns": []
+    },
+    {
+      "name": "zipp",
+      "version": "3.23.0",
+      "vulns": []
+    },
+    {
+      "name": "zope-event",
+      "version": "6.1",
+      "vulns": []
+    },
+    {
+      "name": "zope-interface",
+      "version": "8.1.1",
+      "vulns": []
+    }
+  ],
+  "fixes": []
+}

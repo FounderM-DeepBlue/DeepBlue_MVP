@@ -29,11 +29,7 @@ class ChartBuilder:
         import plotly.io as pio
         from plotly.subplots import make_subplots
 
-        from ...data.technical_analysis import (
-            get_deep_entry_price,
-            get_early_entry_price,
-            get_mid_entry_price,
-        )
+        from ...services.technical_entries import compute_entry_prices
 
         if df_ind is None or df_ind.empty:
             raise ValueError("Indicator dataframe is empty; cannot build chart.")
@@ -69,11 +65,11 @@ class ChartBuilder:
             return chart_cache[cache_key]
 
         # Calculate entry prices.
-        early_entry_price = get_early_entry_price(df_ind)
-        mid_entry_price = get_mid_entry_price(df_ind, early_entry=early_entry_price)
-        deep_entry_price = get_deep_entry_price(
-            df_ind, early_entry=early_entry_price, mid_entry=mid_entry_price
-        )
+        (
+            early_entry_price,
+            mid_entry_price,
+            deep_entry_price,
+        ) = compute_entry_prices(df_ind)
 
         # Last indicator values for display.
         last_support = (
