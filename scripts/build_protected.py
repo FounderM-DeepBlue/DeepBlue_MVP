@@ -126,7 +126,7 @@ def apply_code_protection():
     try:
         import pyarmor  # noqa: F401
 
-        print("🔒 Applying PyArmor protection...")
+        print("Applying PyArmor protection...")
 
         # Apply pyarmor obfuscation before build
         subprocess.run(
@@ -143,14 +143,14 @@ def apply_code_protection():
             check=True,
         )
 
-        print("✅ PyArmor protection applied")
+        print("PyArmor protection applied")
         return True
 
     except ImportError:
-        print("⚠️ PyArmor not installed, skipping code protection")
+        print("Warning: PyArmor not installed, skipping code protection")
         return False
     except Exception as e:
-        print(f"❌ PyArmor protection failed: {e}")
+        print(f"ERROR: PyArmor protection failed: {e}")
         return False
 
 
@@ -174,11 +174,11 @@ def build_protected_executable(
     build_dir = Path(output_dir)
     clean_build_dir(build_dir)
 
-    print(f"🔨 Building StockAnalyzer v{version}")
+    print(f"Building StockAnalyzer v{version}")
 
     # Install dependencies from requirements if provided
     if requirements is not None:
-        print(f"📦 Installing dependencies from {requirements}")
+        print(f"Installing dependencies from {requirements}")
         subprocess.run(
             [sys.executable, "-m", "pip", "install", "-r", str(requirements)],
             check=True,
@@ -197,14 +197,14 @@ def build_protected_executable(
     if production:
         protection_applied = apply_code_protection()
         if not protection_applied:
-            print("⚠️ Continuing without code protection")
+            print("Warning: Continuing without code protection")
 
     # Step 1: Encrypt configuration
-    print("🔑 Encrypting configuration...")
+    print("Encrypting configuration...")
     encrypt_configuration()
 
     # Step 2: Build with PyInstaller
-    print("📦 Running PyInstaller...")
+    print("Running PyInstaller...")
     try:
         import PyInstaller.__main__
 
@@ -240,18 +240,18 @@ def build_protected_executable(
         )
 
     # Step 3: Add runtime protection
-    print("🛡️ Adding runtime protection...")
+    print("Adding runtime protection...")
     add_runtime_protection()
 
     # Step 4: Generate build info
-    print("📋 Generating build information...")
+    print("Generating build information...")
     generate_build_info(version, build_dir)
 
     # Verify build
     exe_path = build_dir / "StockAnalyzer.exe"
     if exe_path.exists():
         size = exe_path.stat().st_size / (1024 * 1024)
-        print(f"✅ Build successful: {exe_path} ({size:.2f} MB)")
+        print(f"Build successful: {exe_path} ({size:.2f} MB)")
 
         # Create version file
         (build_dir / "version.txt").write_text(version)
@@ -262,11 +262,11 @@ def build_protected_executable(
             shutil.copytree(
                 "htmlcov", build_dir / "coverage-report", dirs_exist_ok=True
             )
-            print("📊 Included coverage report")
+            print("Included coverage report")
 
         return 0
     else:
-        print("❌ Build failed: Executable not found")
+        print("ERROR: Build failed: Executable not found")
         return 1
 
 
@@ -277,11 +277,11 @@ def encrypt_configuration():
         config_script = Path("scripts/create_encrypted_config.py")
         if config_script.exists():
             subprocess.run([sys.executable, str(config_script)], check=True)
-            print("✅ Configuration encrypted")
+            print("Configuration encrypted")
         else:
-            print("⚠️ Configuration encryption script not found, skipping...")
+            print("Warning: Configuration encryption script not found, skipping...")
     except subprocess.CalledProcessError as e:
-        print(f"❌ Configuration encryption failed: {e}")
+        print(f"ERROR: Configuration encryption failed: {e}")
         raise
 
 
@@ -293,9 +293,9 @@ def add_runtime_protection():
 
     if protection_src.exists():
         shutil.copytree(protection_src, protection_dst, dirs_exist_ok=True)
-        print("✅ Runtime protection added")
+        print("Runtime protection added")
     else:
-        print("⚠️ Protection modules not found")
+        print("Warning: Protection modules not found")
 
 
 def generate_build_info(version: str, build_dir: Path):
@@ -333,9 +333,9 @@ def generate_build_info(version: str, build_dir: Path):
         with open(build_info_file, "w") as f:
             json.dump(build_info, f, indent=2)
 
-        print("✅ Build information generated")
+        print("Build information generated")
     except Exception as e:
-        print(f"⚠️ Build info generation failed: {e}")
+        print(f"Warning: Build info generation failed: {e}")
 
 
 def main():
@@ -369,9 +369,9 @@ def main():
         if custom_path:
             explicit = Path(custom_path)
             if explicit.exists():
-                print(f"✅ Using specified requirements: {explicit}")
+                print(f"Using specified requirements: {explicit}")
                 return explicit
-            print(f"❌ Specified requirements file not found: {explicit}")
+            print(f"ERROR: Specified requirements file not found: {explicit}")
             sys.exit(1)
 
         system = platform.system().lower()
@@ -386,10 +386,10 @@ def main():
 
         for candidate in search_paths:
             if candidate.exists():
-                print(f"✅ Found requirements file: {candidate}")
+                print(f"Found requirements file: {candidate}")
                 return candidate
 
-        print("⚠️ No requirements file found. Searched:")
+        print("Warning: No requirements file found. Searched:")
         for candidate in search_paths:
             print(f"   - {candidate}")
         # Do not hard-fail here to keep local dev flexible

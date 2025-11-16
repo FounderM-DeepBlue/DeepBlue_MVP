@@ -90,16 +90,16 @@ def build_dashboard(
 ## Coverage Report
 - **Total Coverage**: {coverage}%
 - **Minimum Required**: 90%
-- **Status**: {'✅ PASS' if coverage >= 90 else '❌ FAIL'}
+- **Status**: {'PASS' if coverage >= 90 else 'FAIL'}
 
 ## Security Analysis
 - **Critical Vulnerabilities**: {vulnerabilities}
-- **Status**: {'✅ PASS' if vulnerabilities == 0 else '❌ FAIL'}
+- **Status**: {'PASS' if vulnerabilities == 0 else 'FAIL'}
 
 ## Code Metrics
 - **Average Cyclomatic Complexity**: {complexity}
 - **Threshold**: 15
-- **Status**: {'✅ PASS' if complexity <= 15 else '❌ FAIL'}
+- **Status**: {'PASS' if complexity <= 15 else 'FAIL'}
 
 ---
 
@@ -107,7 +107,7 @@ def build_dashboard(
 """
     output.write_text(content)
     print(
-        f"✅ Dashboard generated: {output} "
+        f"Dashboard generated: {output} "
         f"(coverage={coverage}%, vulns={vulnerabilities}, complexity={complexity})"
     )
 
@@ -119,7 +119,7 @@ def main() -> int:
     parser.add_argument(
         "--coverage",
         type=str,
-        default="coverage-*/coverage*.xml",
+        default="coverage-*.xml",
         help="Glob pattern for coverage XML files",
     )
     parser.add_argument(
