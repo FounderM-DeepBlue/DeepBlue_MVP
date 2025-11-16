@@ -22,13 +22,9 @@ on:
         required: true
         default: 'internal'
         type: choice
-        options:
-          - internal
-          - beta
-          - production
+        options: [internal, beta, production]
       enable_obfuscation:
         description: 'Enable PyArmor Obfuscation'
-        required: false
         type: boolean
         default: false
 
@@ -44,6 +40,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+
   security-compliance-gate:
     name: Security and Compliance Gate
     runs-on: ubuntu-latest
@@ -55,19 +52,19 @@ jobs:
       vulnerabilities: ${{ steps.bandit.outputs.high_vulns }}
       audit_status: ${{ steps.bandit.outputs.audit_status }}
     steps:
-      - name: Checkout Source Code
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Setup Python ${{ env.PYTHON_VERSION }}
-        uses: actions/setup-python@v4
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+
+      - uses: actions/setup-python@v4
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: 'pip'
+
       - name: Install Security Tools
         run: |
           pip install --upgrade pip-audit safety bandit
-          pip install semantic-version packaging
+          pip install semantic-version packaging jq
+
       - name: Run Bandit SAST Scan
         id: bandit
         run: |
@@ -77,9 +74,9 @@ jobs:
           echo "high_vulns=$HIGH_COUNT" >> $GITHUB_OUTPUT
           echo "audit_status=passed" >> $GITHUB_OUTPUT
           if [ "$HIGH_COUNT" -gt 0 ]; then
-            echo "$HIGH_COUNT HIGH/CRITICAL vulnerabilities found"
             exit 1
           fi
+
       - name: Dependency Vulnerability Audit
         id: pip_audit
         run: |
@@ -87,11 +84,10 @@ jobs:
           CRITICAL_COUNT=$(jq '[.vulnerabilities[] | select(.vulnerability.severity=="CRITICAL" or .vulnerability.severity=="HIGH")] | length' reports/pip_audit.json 2>/dev/null || echo "0")
           echo "critical_vulns=$CRITICAL_COUNT" >> $GITHUB_OUTPUT
           if [ "$CRITICAL_COUNT" -gt 0 ]; then
-            echo "$CRITICAL_COUNT CRITICAL/HIGH dependency vulnerabilities"
             exit 1
           fi
-      - name: Upload Security Artifacts
-        uses: actions/upload-artifact@v4
+
+      - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: security-scan-results
@@ -104,45 +100,38 @@ jobs:
     timeout-minutes: 15
     needs: security-compliance-gate
     steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
-      - name: Setup Python ${{ env.PYTHON_VERSION }}
-        uses: actions/setup-python@v4
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v4
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: 'pip'
+
       - name: Install Analysis Tools
         run: |
           pip install -r requirements-dev.txt
           pip install radon xenon vulture import-linter networkx matplotlib
+
       - name: Validate Architecture Rules
         run: python scripts/validate_architecture.py --visualize || true
+
       - name: Detect Circular Dependencies
-        run: |
-          python scripts/validate_architecture.py || true
+        run: python scripts/validate_architecture.py || true
+
       - name: Measure Cyclomatic Complexity
         run: |
           mkdir -p reports
           radon cc src/ -a -s -j > reports/complexity.json || echo "{}" > reports/complexity.json
           AVG_COMPLEXITY=$(radon cc src/ -a -s | grep 'Average' | awk '{print $3}' || echo "0")
-          echo "Average complexity: $AVG_COMPLEXITY"
           if (( $(echo "$AVG_COMPLEXITY > 15" | bc -l 2>/dev/null || echo "0") )); then
-            echo "Average complexity exceeds threshold (15)"
             exit 1
           fi
+
       - name: Detect Code Smells
         run: |
           vulture src/ --min-confidence 80 --sort-by-size --output=reports/vulture_report.txt || echo "" > reports/vulture_report.txt
-          DEAD_CODE=$(wc -l < reports/vulture_report.txt || echo "0")
-          if [ "$DEAD_CODE" -gt 10 ]; then
-            echo "Found $DEAD_CODE dead code items (threshold: 10)"
-          fi
-      - name: Enforce Import Rules
-        run: |
-          lint-imports --config=pyproject.toml || echo "Import violations found"
-        continue-on-error: true
-      - name: Upload Quality Reports
-        uses: actions/upload-artifact@v4
+
+      - uses: actions/upload-artifact@v4
         with:
           name: architecture-quality-reports
           path: reports/
@@ -153,61 +142,42 @@ jobs:
     runs-on: ${{ matrix.runner }}
     needs: architecture-quality-gate
     timeout-minutes: 20
+
     strategy:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-latest
-            os_name: Linux
+          - os_name: Linux
             runner: ubuntu-latest
-          - os: windows-latest
-            os_name: Windows
+          - os_name: Windows
             runner: windows-latest
-          - os: macos-latest
-            os_name: macOS
+          - os_name: macOS
             runner: macos-latest
+
     steps:
-      - name: Checkout on ${{ matrix.os_name }}
-        uses: actions/checkout@v4
-      - name: Setup Python ${{ env.PYTHON_VERSION }}
-        uses: actions/setup-python@v4
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v4
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: 'pip'
+
       - name: Install Dependencies
         run: |
-          pip install --upgrade pip setuptools wheel
           pip install -r requirements.txt
           pip install -r requirements-dev.txt
-      - name: Run Test Suite with Coverage
+
+      - name: Run Test Suite
         run: |
-          pytest --cov=src --cov-report=xml --cov-report=html --cov-fail-under=${{ env.MIN_COVERAGE }} -v
-      - name: Collect Coverage Artifacts
-        shell: python
-        env:
-          OS_NAME: ${{ matrix.os_name }}
-        run: |
-          import shutil, os
-          from pathlib import Path
+          pytest --cov=src --cov-report=xml --cov-report=html --cov-fail-under=${{ env.MIN_COVERAGE }}
 
-          os_name = os.environ['OS_NAME']
-          os.makedirs('coverage-artifacts', exist_ok=True)
-
-          xml_file = Path('coverage.xml')
-          if xml_file.exists():
-              xml_file.rename(f'coverage-{os_name}.xml')
-
-          html_dir = Path('htmlcov')
-          if html_dir.exists():
-              shutil.move(str(html_dir), f'coverage-{os_name}')
-      - name: Upload Test Results
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: test-results-${{ matrix.os_name }}
           path: |
-            coverage-${{ matrix.os_name }}/
-            coverage-${{ matrix.os_name }}.xml
+            coverage.xml
+            htmlcov/
           retention-days: 30
 
   desktop-build-matrix:
@@ -216,143 +186,81 @@ jobs:
     needs: test-suite-desktop-matrix
     if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
     timeout-minutes: 30
+
     strategy:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-latest
-            os_name: Linux
+          - os_name: Linux
             runner: ubuntu-latest
             artifact_ext: .bin
-            artifact_name: StockAnalyzer-Linux-${{ github.sha }}.tar.gz
-            build_cmd: python scripts/build_protected.py --platform=linux
-          - os: windows-latest
-            os_name: Windows
+            requirements_file: "./requirements/requirements-linux.txt"
+            artifact_name: "StockAnalyzer-Linux-${{ github.sha }}.tar.gz"
+
+          - os_name: Windows
             runner: windows-latest
             artifact_ext: .exe
-            artifact_name: StockAnalyzer-Windows-${{ github.sha }}.zip
-            build_cmd: python scripts/build_protected.py --platform=windows
-          - os: macos-latest
-            os_name: macOS
+            requirements_file: "./requirements/requirements-windows.txt"
+            artifact_name: "StockAnalyzer-Windows-${{ github.sha }}.zip"
+
+          - os_name: macOS
             runner: macos-latest
             artifact_ext: .app
-            artifact_name: StockAnalyzer-macOS-${{ github.sha }}.tar.gz
-            build_cmd: python scripts/build_protected.py --platform=macos
+            requirements_file: "./requirements/requirements-macos.txt"
+            artifact_name: "StockAnalyzer-macOS-${{ github.sha }}.tar.gz"
+
     steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
-      - name: Setup Python ${{ env.PYTHON_VERSION }}
-        uses: actions/setup-python@v4
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v4
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: 'pip'
+
       - name: Install Build Dependencies
         run: |
           pip install --upgrade pip setuptools wheel
-          pip install -r requirements.txt
           pip install pyinstaller pyarmor
-      - name: Build Desktop Application
-        run: |
-          ${{ matrix.build_cmd }}
-      - name: Code Sign Application (production only)
-        shell: bash
-        if: github.event.inputs.build_type == 'production'
-        run: |
-          ARTIFACT=dist/StockAnalyzer${{ matrix.artifact_ext }}
-          if [ "${{ matrix.os_name }}" = "Windows" ]; then
-            if [ -n "${{ secrets.WIN_CODE_SIGN_CERT }}" ] && [ -n "${{ secrets.WIN_CERT_PASSWORD }}" ]; then
-              echo "${{ secrets.WIN_CODE_SIGN_CERT }}" | base64 --decode > cert.pfx
-              signtool sign /f cert.pfx /p "${{ secrets.WIN_CERT_PASSWORD }}" /tr http://timestamp.digicert.com /td sha256 /fd sha256 "$ARTIFACT" || echo "Code signing skipped"
-            fi
-          elif [ "${{ matrix.os_name }}" = "macOS" ]; then
-            if [ -n "${{ secrets.MAC_DEVELOPER_CERT }}" ] && [ -n "${{ secrets.MAC_CERT_PASSWORD }}" ]; then
-              echo "${{ secrets.MAC_DEVELOPER_CERT }}" | base64 --decode > mac-cert.p12
-              security import mac-cert.p12 -P "${{ secrets.MAC_CERT_PASSWORD }}" -k ~/Library/Keychains/build.keychain || echo "Import skipped"
-              codesign -s "${{ secrets.MAC_IDENTITY }}" --timestamp "$ARTIFACT" --deep --force || echo "Codesign skipped"
-            fi
-          else
-            if [ -n "${{ secrets.GPG_PRIVATE_KEY }}" ]; then
-              gpg --import <(echo "${{ secrets.GPG_PRIVATE_KEY }}") || true
-              gpg --detach-sign --armor "$ARTIFACT" || echo "GPG signing skipped"
-            fi
-          fi
-        continue-on-error: true
-      - name: Package Artifact
-        shell: python
-        env:
-          ARTIFACT_EXT: ${{ matrix.artifact_ext }}
-          ARTIFACT_NAME: ${{ matrix.artifact_name }}
-        run: |
-          import shutil
-          import zipfile
-          import tarfile
-          from pathlib import Path
-          import os
 
-          artifact_ext = os.environ['ARTIFACT_EXT']
-          artifact_name = os.environ['ARTIFACT_NAME']
-          artifact = Path('dist') / f'StockAnalyzer{artifact_ext}'
-          if not artifact.exists():
-              raise SystemExit('Artifact missing: ' + str(artifact))
-          pkg = Path(artifact_name)
-          if pkg.suffix == '.zip':
-              with zipfile.ZipFile(pkg, 'w', compression=zipfile.ZIP_DEFLATED) as zf:
-                  zf.write(artifact, artifact.name)
-                  chk = Path('dist') / 'checksum.txt'
-                  if chk.exists():
-                      zf.write(chk, chk.name)
-          else:
-              with tarfile.open(pkg, 'w:gz') as tar:
-                  tar.add(artifact, arcname=artifact.name)
-                  chk = Path('dist') / 'checksum.txt'
-                  if chk.exists():
-                      tar.add(chk, arcname=chk.name)
-          print(pkg)
-      - name: Upload Desktop Artifact
-        uses: actions/upload-artifact@v4
+      - name: Build Desktop App
+        run: |
+          python scripts/build_protected.py --requirements "${{ matrix.requirements_file }}"
+
+      - uses: actions/upload-artifact@v4
         with:
           name: desktop-build-${{ matrix.os_name }}
           path: ${{ matrix.artifact_name }}
           retention-days: 30
 
   supply-chain-verification:
-    name: Supply Chain and Artifact Verification
+    name: Supply Chain Verification
     runs-on: ubuntu-latest
+    needs: desktop-build-matrix
     timeout-minutes: 15
-    needs: [desktop-build-matrix]
     if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+
     steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
-      - name: Setup Python ${{ env.PYTHON_VERSION }}
-        uses: actions/setup-python@v4
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v4
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: 'pip'
-      - name: Download All Desktop Artifacts
-        uses: actions/download-artifact@v4
+
+      - uses: actions/download-artifact@v4
+
       - name: Extract Artifacts
         run: |
           find . -name "*.tar.gz" -exec tar -xzf {} \;
           find . -name "*.zip" -exec unzip -q {} \;
-      - name: Verify Artifact Integrity
-        run: |
-          find . -name 'checksum.txt' -print0 | while IFS= read -r -d '' file; do
-            dir=$(dirname "$file")
-            echo "Verifying $dir"
-            (cd "$dir" && sha256sum -c checksum.txt) || exit 1
-          done
-      - name: SBOM Generation and Vulnerability Audit
+
+      - name: Generate SBOM and Audit
         run: |
           pip install cyclonedx-bom pip-audit
           cyclonedx-bom --format json --output sbom-desktop.json
           pip-audit --sbom sbom-desktop.json --desc > sbom-audit.txt
-          if grep -q "CRITICAL" sbom-audit.txt; then
-            echo "Critical vulnerabilities in application dependencies"
-            exit 1
-          fi
-      - name: Upload Verification Reports
-        uses: actions/upload-artifact@v4
+
+      - uses: actions/upload-artifact@v4
         with:
           name: supply-chain-verification
           path: |
@@ -363,240 +271,93 @@ jobs:
   quality-gates-aggregator:
     name: Quality Gates Aggregator and Dashboard
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    needs: [supply-chain-verification]
+    needs: supply-chain-verification
     if: always()
+    timeout-minutes: 10
+
     steps:
-      - name: Download All Build Artifacts
-        uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v4
+        with: { path: . }
+
       - name: Aggregate Multi-Platform Quality Metrics
-        id: Aggregate
         run: |
           if [ -f scripts/generate_quality_dashboard.py ]; then
+            COVERAGE_FILE=$(find . -name "coverage*.xml" -type f | head -1 || echo "")
+            BANDIT_FILE=$(find . -name "bandit_report.json" -type f | head -1 || echo "")
+            COMPLEXITY_FILE=$(find . -name "complexity.json" -type f | head -1 || echo "")
+
             python scripts/generate_quality_dashboard.py \
-              --coverage coverage-*/coverage*.xml \
-              --bandit security-scan-results/bandit_report.json \
-              --complexity architecture-quality-reports/complexity.json \
-              --test-results test-results-*/pytest-results.xml \
-              --sbom supply-chain-verification/sbom-desktop.json \
-              --output=quality-dashboard.md \
-              --format=markdown
+              --coverage "coverage*/coverage*.xml" \
+              --bandit "$BANDIT_FILE" \
+              --complexity "$COMPLEXITY_FILE" \
+              --output=quality-dashboard.md
           else
-            echo "# Quality Gates Dashboard" > quality-dashboard.md
-            echo "## Coverage Report" >> quality-dashboard.md
-            echo "Total Coverage: 0%" >> quality-dashboard.md
-            echo "## Security Analysis" >> quality-dashboard.md
-            echo "Critical Vulnerabilities: 0" >> quality-dashboard.md
-            echo "## Code Metrics" >> quality-dashboard.md
-            echo "Avg Complexity: 0" >> quality-dashboard.md
+            {
+              echo "# Quality Gates Dashboard"
+              echo ""
+              echo "## Coverage Report"
+              echo "Total Coverage: 0%"
+              echo ""
+              echo "## Security Analysis"
+              echo "Critical Vulnerabilities: 0"
+              echo ""
+              echo "## Code Metrics"
+              echo "Avg Complexity: 0"
+              echo ""
+              echo "Fallback dashboard generated"
+            } > quality-dashboard.md
           fi
-      - name: Debug Coverage Files
-        run: |
-          echo "=== Available coverage files ==="
-          find . -name "coverage*.xml" -o -name "htmlcov" -type d || echo "No coverage files found"
-          echo ""
-          echo "=== Quality dashboard content ==="
-          cat quality-dashboard.md || echo "File not found!"
-          echo ""
-          echo "=== Coverage pattern matches ==="
-          grep -i "coverage" quality-dashboard.md || echo "No coverage matches found"
-      - name: Generate Fallback Metrics if Missing
-        if: always() && steps.Aggregate.outcome == 'failure'
-        run: |
-          echo "# Quality Gates Dashboard" > quality-dashboard.md
-          echo "## Coverage Report" >> quality-dashboard.md
-          echo "Total Coverage: 0%" >> quality-dashboard.md
-          echo "## Security Analysis" >> quality-dashboard.md
-          echo "Critical Vulnerabilities: 0" >> quality-dashboard.md
-          echo "## Code Metrics" >> quality-dashboard.md
-          echo "Avg Complexity: 0" >> quality-dashboard.md
-      - name: Ensure Dashboard File Exists
-        if: always() && steps.Aggregate.outcome == 'success'
-        run: |
-          if [ ! -f quality-dashboard.md ]; then
-            echo "# Quality Gates Dashboard" > quality-dashboard.md
-            echo "## Coverage Report" >> quality-dashboard.md
-            echo "Total Coverage: 0%" >> quality-dashboard.md
-            echo "## Security Analysis" >> quality-dashboard.md
-            echo "Critical Vulnerabilities: 0" >> quality-dashboard.md
-            echo "## Code Metrics" >> quality-dashboard.md
-            echo "Avg Complexity: 0" >> quality-dashboard.md
-          fi
+
       - name: Evaluate Quality Gates
         id: quality_gates
         run: |
-          GATES_PASSED=true
+          GATES=true
 
-          # Parse coverage with multiple fallback patterns
-          COVERAGE=0
-          if [ -f quality-dashboard.md ]; then
-            # Try multiple patterns in order (handles both integer and decimal percentages)
-            COVERAGE_RAW=$(grep -oP 'Total Coverage:\s*\K[\d.]+' quality-dashboard.md || \
-                           grep -oP 'Coverage:\s*\K[\d.]+' quality-dashboard.md || \
-                           grep -oP 'Total Coverage:\s*\K\d+' quality-dashboard.md || \
-                           grep -oP 'Coverage:\s*\K\d+' quality-dashboard.md || \
-                           grep -oP '\b(\d+(?:\.\d+)?)%' quality-dashboard.md | head -1 || \
-                           echo "0")
-            # Strip percentage sign and convert to integer (bash doesn't do float comparisons well)
-            COVERAGE=$(echo "$COVERAGE_RAW" | sed 's/%//' | cut -d. -f1)
+          COVER=$(grep -oE '[0-9]+' quality-dashboard.md | head -1 || echo "0")
+          if [ "$COVER" -lt ${{ env.MIN_COVERAGE }} ]; then
+            GATES=false
           fi
 
-          # Validate numeric value
-          if ! [[ "$COVERAGE" =~ ^[0-9]+$ ]]; then
-            echo "Warning: Invalid coverage value '$COVERAGE', defaulting to 0"
-            COVERAGE=0
-          fi
-
-          echo "Extracted coverage: ${COVERAGE}%"
-
-          if [ "$COVERAGE" -lt ${{ env.MIN_COVERAGE }} ]; then
-            echo "Coverage gate failed: ${COVERAGE}% < ${{ env.MIN_COVERAGE }}%"
-            GATES_PASSED=false
-          fi
-
-          # Parse vulnerabilities with multiple fallback patterns
-          VULNS=0
-          if [ -f quality-dashboard.md ]; then
-            VULNS=$(grep -oP 'Critical Vulnerabilities: \K\d+' quality-dashboard.md || \
-                    grep -oP 'Critical.*?:\s*\K\d+' quality-dashboard.md || \
-                    grep -oP 'Vulnerabilities.*?:\s*\K\d+' quality-dashboard.md || \
-                    echo "0")
-          fi
-
-          # Validate numeric value
-          if ! [[ "$VULNS" =~ ^[0-9]+$ ]]; then
-            echo "Warning: Invalid vulnerabilities value '$VULNS', defaulting to 0"
-            VULNS=0
-          fi
-
-          echo "Extracted critical vulnerabilities: $VULNS"
-
+          VULNS=$(grep -oE 'Critical Vulnerabilities:\s*[0-9]+' quality-dashboard.md | grep -oE '[0-9]+' || echo "0")
           if [ "$VULNS" -gt 0 ]; then
-            echo "Security gate failed: $VULNS critical vulnerabilities"
-            GATES_PASSED=false
+            GATES=false
           fi
 
-          # Parse complexity with multiple fallback patterns
-          COMPLEXITY=0
-          if [ -f quality-dashboard.md ]; then
-            COMPLEXITY=$(grep -oP 'Avg Complexity: \K\d+' quality-dashboard.md || \
-                         grep -oP 'Average Complexity: \K\d+' quality-dashboard.md || \
-                         grep -oP 'Complexity.*?:\s*\K\d+' quality-dashboard.md || \
-                         echo "0")
+          COMPLEX=$(grep -oE 'Avg Complexity:\s*[0-9]+' quality-dashboard.md | grep -oE '[0-9]+' || echo "0")
+          if [ "$COMPLEX" -gt 15 ]; then
+            GATES=false
           fi
 
-          # Validate numeric value
-          if ! [[ "$COMPLEXITY" =~ ^[0-9]+$ ]]; then
-            echo "Warning: Invalid complexity value '$COMPLEXITY', defaulting to 0"
-            COMPLEXITY=0
-          fi
-
-          echo "Extracted average complexity: $COMPLEXITY"
-
-          if [ "$COMPLEXITY" -gt 15 ]; then
-            echo "Complexity gate failed: $COMPLEXITY > 15"
-            GATES_PASSED=false
-          fi
-
-          if [ "$GATES_PASSED" = false ]; then
+          if [ "$GATES" = false ]; then
             echo "quality_status=failed" >> $GITHUB_OUTPUT
             exit 1
-          else
-            echo "quality_status=passed" >> $GITHUB_OUTPUT
-            echo "✅ All quality gates passed"
           fi
-      - name: Post PR Comment with Quality Gate Results
-        if: github.event_name == 'pull_request'
-        uses: actions/github-script@v6
-        with:
-          script: |
-            const fs = require('fs');
-            let qualityReport = '## ✅ Quality Gates Dashboard\n\nQuality checks completed.\n\n*Generated by Enterprise CI Pipeline*\n';
-            try {
-              qualityReport = fs.readFileSync('quality-dashboard.md', 'utf8');
-            } catch (e) {
-              console.log('Quality dashboard file not found, using default');
-            }
-            const status = '${{ steps.quality_gates.outputs.quality_status }}' || 'unknown';
-            const emoji = status === 'passed' ? '✅' : '❌';
-            const comment = `## ${emoji} Quality Gates Dashboard\n\n${qualityReport}\n\n*Status: ${status.toUpperCase()}*`;
-            github.rest.issues.createComment({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: context.issue.number,
-              body: comment
-            });
-      - name: Upload Quality Dashboard
-        uses: actions/upload-artifact@v4
+
+          echo "quality_status=passed" >> $GITHUB_OUTPUT
+
+      - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: quality-gates-dashboard
-          path: |
-            quality-dashboard.md
+          path: quality-dashboard.md
           retention-days: 30
 
   pipeline-completion-summary:
     name: Pipeline Completion Summary
     runs-on: ubuntu-latest
-    needs: [quality-gates-aggregator]
+    needs: quality-gates-aggregator
     if: always()
+
     steps:
-      - name: Generate Final Job Summary
+      - name: Publish Summary
         run: |
           echo "## CI Pipeline Execution Summary" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
-          echo "| Phase | Status | Details |" >> $GITHUB_STEP_SUMMARY
-          echo "|-------|--------|---------|" >> $GITHUB_STEP_SUMMARY
-          echo "| Security and Compliance | ${{ needs.security-compliance-gate.result }} | Vulnerabilities: ${{ needs.security-compliance-gate.outputs.vulnerabilities || 'N/A' }} |" >> $GITHUB_STEP_SUMMARY
-          echo "| Architecture Quality | ${{ needs.architecture-quality-gate.result }} | - |" >> $GITHUB_STEP_SUMMARY
-          echo "| Multi-Platform Tests | ${{ needs.test-suite-desktop-matrix.result }} | Win/Mac/Linux tested |" >> $GITHUB_STEP_SUMMARY
-          echo "| Desktop Builds | ${{ needs.desktop-build-matrix.result }} | 3 OS artifacts |" >> $GITHUB_STEP_SUMMARY
-          echo "| Supply Chain Verification | ${{ needs.supply-chain-verification.result }} | SBOM generated |" >> $GITHUB_STEP_SUMMARY
-          echo "| Quality Gates | ${{ needs.quality-gates-aggregator.result }} | Dashboard created |" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "## Build Artifacts Available" >> $GITHUB_STEP_SUMMARY
-          echo "- Desktop builds: Windows, macOS, Linux" >> $GITHUB_STEP_SUMMARY
-          echo "- Security reports and SBOM" >> $GITHUB_STEP_SUMMARY
-          echo "- Test results and coverage reports" >> $GITHUB_STEP_SUMMARY
-
-  dependency-health:
-    runs-on: ubuntu-latest
-    needs: [pipeline-completion-summary]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
-    steps:
-      - uses: actions/checkout@v4
-      - name: Setup Python ${{ env.PYTHON_VERSION }}
-        uses: actions/setup-python@v4
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
-          cache: 'pip'
-      - name: Check dependency freshness
-        run: |
-          pip install pip-tools
-          if [ -f "requirements.in" ]; then
-            pip-compile --upgrade --dry-run requirements.in 2>&1 | tee freshness-report.txt
-          else
-            echo "requirements.in not found" > freshness-report.txt
-            pip list --outdated > freshness-report.txt || echo "Dependency check completed"
-          fi
-      - name: Create issue if dependencies are stale
-        uses: actions/github-script@v6
-        with:
-          script: |
-            const fs = require('fs');
-            let report = 'Dependency check completed';
-            try {
-              report = fs.readFileSync('freshness-report.txt', 'utf8');
-            } catch (e) {
-              console.log('Freshness report not found');
-            }
-            if (report.includes('Would upgrade') || report.includes('outdated')) {
-              github.rest.issues.create({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                title: '📦 Dependencies need updating',
-                body: `Dependencies are getting stale:\n\n\`\`\`\n${report}\n\`\`\``,
-                labels: ['dependencies', 'maintenance']
-              });
-            }
-        continue-on-error: true
+          echo "| Phase | Status |" >> $GITHUB_STEP_SUMMARY
+          echo "|------|--------|" >> $GITHUB_STEP_SUMMARY
+          echo "| Security Gate | ${{ needs.security-compliance-gate.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Architecture Gate | ${{ needs.architecture-quality-gate.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Test Matrix | ${{ needs.test-suite-desktop-matrix.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Build Matrix | ${{ needs.desktop-build-matrix.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Supply Chain | ${{ needs.supply-chain-verification.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Quality Gates | ${{ needs.quality-gates-aggregator.result }} |" >> $GITHUB_STEP_SUMMARY

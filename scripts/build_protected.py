@@ -5,6 +5,7 @@ Supports both debug and production builds.
 """
 import argparse
 import json
+import platform
 import shutil
 import subprocess
 import sys
@@ -154,7 +155,10 @@ def apply_code_protection():
 
 
 def build_protected_executable(
-    production: bool = False, version: str = None, output_dir: str = "dist"
+    production: bool = False,
+    version: str = None,
+    output_dir: str = "dist",
+    requirements: Path | None = None,
 ):
     """Build executable with full protection."""
     try:
@@ -171,6 +175,14 @@ def build_protected_executable(
     clean_build_dir(build_dir)
 
     print(f"🔨 Building StockAnalyzer v{version}")
+
+    # Install dependencies from requirements if provided
+    if requirements is not None:
+        print(f"📦 Installing dependencies from {requirements}")
+        subprocess.run(
+            [sys.executable, "-m", "pip", "install", "-r", str(requirements)],
+            check=True,
+        )
 
     # Create version info file
     version_info_path = build_dir / "file_version_info.txt"
@@ -340,17 +352,64 @@ def main():
         action="store_true",
         help="Show what would be done without doing it",
     )
+    parser.add_argument(
+        "--requirements",
+        type=str,
+        metavar="PATH",
+        help=(
+            "Path to requirements file. If omitted, uses platform-specific "
+            "fallback from ./requirements."
+        ),
+    )
 
     args = parser.parse_args()
+
+    # Resolve requirements file with platform-aware fallback
+    def _find_requirements_file(custom_path: str | None) -> Path | None:
+        if custom_path:
+            explicit = Path(custom_path)
+            if explicit.exists():
+                print(f"✅ Using specified requirements: {explicit}")
+                return explicit
+            print(f"❌ Specified requirements file not found: {explicit}")
+            sys.exit(1)
+
+        system = platform.system().lower()
+        platform_map = {"linux": "linux", "windows": "windows", "darwin": "macos"}
+        platform_key = platform_map.get(system, "generic")
+
+        search_paths = [
+            Path("requirements") / f"requirements-{platform_key}.txt",
+            Path("requirements") / "requirements.txt",
+            Path("requirements.txt"),
+        ]
+
+        for candidate in search_paths:
+            if candidate.exists():
+                print(f"✅ Found requirements file: {candidate}")
+                return candidate
+
+        print("⚠️ No requirements file found. Searched:")
+        for candidate in search_paths:
+            print(f"   - {candidate}")
+        # Do not hard-fail here to keep local dev flexible
+        return None
+
+    requirements_file = _find_requirements_file(args.requirements)
 
     if args.dry_run:
         print(f"Would build {'production' if args.production else 'debug'} executable")
         if args.version:
             print(f"Version: {args.version}")
+        if requirements_file is not None:
+            print(f"Requirements: {requirements_file}")
         return 0
 
     return build_protected_executable(
-        production=args.production, version=args.version, output_dir=args.output_dir
+        production=args.production,
+        version=args.version,
+        output_dir=args.output_dir,
+        requirements=requirements_file,
     )
 
 
