@@ -90,13 +90,6 @@ jobs:
             echo "$CRITICAL_COUNT CRITICAL/HIGH dependency vulnerabilities"
             exit 1
           fi
-      - name: Generate Security SARIF Report
-        uses: github/codeql-action/upload-sarif@v3
-        if: always()
-        with:
-          sarif_file: reports/bandit_report.json
-          category: bandit-security-scan
-        continue-on-error: true
       - name: Upload Security Artifacts
         uses: actions/upload-artifact@v4
         if: always()
@@ -117,6 +110,7 @@ jobs:
         uses: actions/setup-python@v4
         with:
           python-version: ${{ env.PYTHON_VERSION }}
+          cache: 'pip'
       - name: Install Analysis Tools
         run: |
           pip install -r requirements-dev.txt
@@ -130,7 +124,7 @@ jobs:
         run: |
           mkdir -p reports
           radon cc src/ -a -s -j > reports/complexity.json || echo "{}" > reports/complexity.json
-          AVG_COMPLEXITY=$(jq '[.[] | .complexity] | add / length' reports/complexity.json 2>/dev/null || echo "0")
+          AVG_COMPLEXITY=$(radon cc src/ -a -s | grep 'Average' | awk '{print $3}' || echo "0")
           echo "Average complexity: $AVG_COMPLEXITY"
           if (( $(echo "$AVG_COMPLEXITY > 15" | bc -l 2>/dev/null || echo "0") )); then
             echo "Average complexity exceeds threshold (15)"
@@ -152,7 +146,7 @@ jobs:
         with:
           name: architecture-quality-reports
           path: reports/
-          retention-days: 14
+          retention-days: 30
 
   test-suite-desktop-matrix:
     name: Test Suite on ${{ matrix.os_name }}
@@ -179,6 +173,7 @@ jobs:
         uses: actions/setup-python@v4
         with:
           python-version: ${{ env.PYTHON_VERSION }}
+          cache: 'pip'
       - name: Install Dependencies
         run: |
           pip install --upgrade pip setuptools wheel
@@ -189,16 +184,19 @@ jobs:
           pytest --cov=src --cov-report=xml --cov-report=html --cov-fail-under=${{ env.MIN_COVERAGE }} -v
       - name: Collect Coverage Artifacts
         shell: bash
+        env:
+          OS_NAME: ${{ matrix.os_name }}
         run: |
-          python - <<'PY'
+          python - <<PY
             import shutil
             from pathlib import Path
             import os
+            os_name = os.environ['OS_NAME']
             os.makedirs('coverage-artifacts', exist_ok=True)
             if Path('coverage.xml').exists():
-                Path('coverage.xml').rename(f'coverage-${{matrix.os_name}}.xml')
+                Path('coverage.xml').rename(f'coverage-{os_name}.xml')
             if Path('htmlcov').exists():
-                shutil.move('htmlcov', f'coverage-${{matrix.os_name}}')
+                shutil.move('htmlcov', f'coverage-{os_name}')
           PY
       - name: Upload Test Results
         uses: actions/upload-artifact@v4
@@ -255,6 +253,7 @@ jobs:
         run: |
           ${{ matrix.build_cmd }}
       - name: Code Sign Application (production only)
+        shell: bash
         if: github.event.inputs.build_type == 'production'
         run: |
           ARTIFACT=dist/StockAnalyzer${{ matrix.artifact_ext }}
@@ -277,16 +276,22 @@ jobs:
           fi
         continue-on-error: true
       - name: Package Artifact
+        env:
+          ARTIFACT_EXT: ${{ matrix.artifact_ext }}
+          ARTIFACT_NAME: ${{ matrix.artifact_name }}
         run: |
-          python - <<'PY'
+          python - <<PY
             import shutil
             import zipfile
             import tarfile
             from pathlib import Path
-            artifact = Path('dist') / f'StockAnalyzer${{matrix.artifact_ext}}'
+            import os
+            artifact_ext = os.environ['ARTIFACT_EXT']
+            artifact_name = os.environ['ARTIFACT_NAME']
+            artifact = Path('dist') / f'StockAnalyzer{artifact_ext}'
             if not artifact.exists():
                 raise SystemExit('Artifact missing: ' + str(artifact))
-            pkg = Path('${{ matrix.artifact_name }}')
+            pkg = Path(artifact_name)
             if pkg.suffix == '.zip':
                 with zipfile.ZipFile(pkg, 'w', compression=zipfile.ZIP_DEFLATED) as zf:
                     zf.write(artifact, artifact.name)
@@ -315,8 +320,19 @@ jobs:
     needs: [desktop-build-matrix]
     if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
     steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+      - name: Setup Python ${{ env.PYTHON_VERSION }}
+        uses: actions/setup-python@v4
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: 'pip'
       - name: Download All Desktop Artifacts
         uses: actions/download-artifact@v4
+      - name: Extract Artifacts
+        run: |
+          find . -name "*.tar.gz" -exec tar -xzf {} \;
+          find . -name "*.zip" -exec unzip -q {} \;
       - name: Verify Artifact Integrity
         run: |
           find . -name 'checksum.txt' -print0 | while IFS= read -r -d '' file; do
@@ -327,7 +343,7 @@ jobs:
       - name: SBOM Generation and Vulnerability Audit
         run: |
           pip install cyclonedx-bom pip-audit
-          cyclonedx-py -r --format=json -o sbom-desktop.json
+          cyclonedx-bom --format json --output sbom-desktop.json
           pip-audit --sbom sbom-desktop.json --desc > sbom-audit.txt
           if grep -q "CRITICAL" sbom-audit.txt; then
             echo "Critical vulnerabilities in application dependencies"
@@ -399,14 +415,14 @@ jobs:
         with:
           script: |
             const fs = require('fs');
-            let qualityReport = '## âœ… Quality Gates Dashboard\n\nQuality checks completed.\n\n*Generated by Enterprise CI Pipeline*\n';
+            let qualityReport = '## ✅ Quality Gates Dashboard\n\nQuality checks completed.\n\n*Generated by Enterprise CI Pipeline*\n';
             try {
               qualityReport = fs.readFileSync('quality-dashboard.md', 'utf8');
             } catch (e) {
               console.log('Quality dashboard file not found, using default');
             }
             const status = '${{ steps.quality_gates.outputs.quality_status }}' || 'unknown';
-            const emoji = status === 'passed' ? 'PASSED' : 'FAILED';
+            const emoji = status === 'passed' ? '✅' : '❌';
             const comment = `## ${emoji} Quality Gates Dashboard\n\n${qualityReport}\n\n*Status: ${status.toUpperCase()}*`;
             github.rest.issues.createComment({
               owner: context.repo.owner,
@@ -449,8 +465,15 @@ jobs:
 
   dependency-health:
     runs-on: ubuntu-latest
+    needs: [pipeline-completion-summary]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
     steps:
       - uses: actions/checkout@v4
+      - name: Setup Python ${{ env.PYTHON_VERSION }}
+        uses: actions/setup-python@v4
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: 'pip'
       - name: Check dependency freshness
         run: |
           pip install pip-tools
@@ -475,7 +498,7 @@ jobs:
               github.rest.issues.create({
                 owner: context.repo.owner,
                 repo: context.repo.repo,
-                title: 'ðŸ“¦ Dependencies need updating',
+                title: '📦 Dependencies need updating',
                 body: `Dependencies are getting stale:\n\n\`\`\`\n${report}\n\`\`\``,
                 labels: ['dependencies', 'maintenance']
               });
