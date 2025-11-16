@@ -184,7 +184,7 @@ jobs:
     name: Desktop Build for ${{ matrix.os_name }}
     runs-on: ${{ matrix.runner }}
     needs: test-suite-desktop-matrix
-    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    if: always()
     timeout-minutes: 30
 
     strategy:
@@ -237,7 +237,7 @@ jobs:
     runs-on: ubuntu-latest
     needs: desktop-build-matrix
     timeout-minutes: 15
-    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    if: always()
 
     steps:
       - uses: actions/checkout@v4
@@ -282,12 +282,12 @@ jobs:
       - name: Aggregate Multi-Platform Quality Metrics
         run: |
           if [ -f scripts/generate_quality_dashboard.py ]; then
-            COVERAGE_FILE=$(find . -name "coverage*.xml" -type f | head -1 || echo "")
-            BANDIT_FILE=$(find . -name "bandit_report.json" -type f | head -1 || echo "")
-            COMPLEXITY_FILE=$(find . -name "complexity.json" -type f | head -1 || echo "")
+            COVERAGE_GLOB="coverage-*.xml"
+            BANDIT_FILE=$(find security-scan-results -name "bandit_report.json" -type f | head -1 || echo "")
+            COMPLEXITY_FILE=$(find architecture-quality-reports -name "complexity.json" -type f | head -1 || echo "")
 
             python scripts/generate_quality_dashboard.py \
-              --coverage "coverage*/coverage*.xml" \
+              --coverage "$COVERAGE_GLOB" \
               --bandit "$BANDIT_FILE" \
               --complexity "$COMPLEXITY_FILE" \
               --output=quality-dashboard.md
