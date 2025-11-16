@@ -2,6 +2,8 @@
 flet>=0.21.0
 
 # Data Analysis
+# NOTE: For supply chain security, use requirements-hashed.txt which includes --hash values
+# Generate hashes with: python scripts/generate_hashes.py
 pandas==2.2.2
 numpy==1.26.4
 

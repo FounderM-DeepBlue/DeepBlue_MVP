@@ -200,15 +200,20 @@ def check_forbidden_patterns(G: nx.DiGraph) -> List[str]:
     """Check for specific forbidden architectural patterns."""
     violations = []
 
-    # UI should not directly import data modules
+    # UI should not directly import data modules (except yahoo_client which is an abstraction)
     ui_data_imports = []
     for edge in G.edges():
         if edge[0].startswith("ui") and edge[1].startswith("data"):
-            ui_data_imports.append(f"{edge[0]} -> {edge[1]}")
+            # Allow UI -> data.yahoo_client as it's an abstraction layer
+            if "yahoo_client" not in edge[1]:
+                ui_data_imports.append(f"{edge[0]} -> {edge[1]}")
 
     if ui_data_imports:
         violations.append(
             "[ERROR] UI directly depends on data layer (violates separation of concerns)"
+        )
+        violations.append(
+            "   Note: UI -> data.yahoo_client is allowed (abstraction layer)"
         )
         for imp in ui_data_imports[:3]:  # Show first 3
             violations.append(f"   {imp}")

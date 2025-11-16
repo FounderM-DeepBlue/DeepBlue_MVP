@@ -282,6 +282,14 @@ def slow_test_marker(request):
             pytest.skip("Use --run-slow to run this test")
 
 
+@pytest.fixture
+def temp_cache_dir(tmp_path):
+    """Temporary cache directory for tests."""
+    cache_dir = tmp_path / "cache"
+    cache_dir.mkdir()
+    yield cache_dir
+
+
 @pytest.fixture(autouse=True)
 def flake_guard():
     """Auto-retry flaky tests (optional, for demonstration)."""

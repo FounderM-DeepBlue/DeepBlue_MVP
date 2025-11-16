@@ -18,8 +18,12 @@ stop_after_attempt: WaitStrategyFactory
 tenacity_retry: DecoratorFactory
 
 # Check for optional dependencies
+# NOTE: This module imports yfinance ONLY for dependency availability checking.
+# This is an exception to the architecture rule (config should not import data layer)
+# because we need to check if optional dependencies are installed at module load time.
+# Actual yfinance usage should go through src/data/yahoo_client.py YahooClient class.
 try:
-    import yfinance as yf
+    import yfinance as yf  # noqa: F401 - Imported for availability check only
 
     YFINANCE_AVAILABLE: bool = True
 except ImportError:

@@ -194,6 +194,38 @@ Stock-and-Crypto-Analyzer/
 └── 📄 README.md                 # This file
 ```
 
+## 📊 Project Health Metrics
+
+| Metric | Value | Status | Last Updated |
+|--------|-------|--------|--------------|
+| **Test Coverage** | 90.17% | ✅ Passing | 2025-11-15 |
+| **Security Scan** | 0 HIGH/CRITICAL | ✅ Passing | 2025-11-15 |
+| **Lint Status** | Passing | ✅ Passing | - |
+| **Type Coverage** | Baseline Mode | ⚠️ Partial | - |
+| **Architecture Validation** | Passing | ✅ Passing | - |
+| **Dependencies** | Up to date | ✅ Passing | - |
+| **Code Quality** | High | ✅ Passing | - |
+
+### Coverage Breakdown
+- **Overall Coverage**: 90.17% (exceeds 80% target)
+- **Modules Below 80%**: 2 modules
+  - `src/config/settings.py`: 0.00% (needs tests)
+  - `src/services/technical_entries.py`: 55.56% (needs tests)
+
+### Security Status
+- **Bandit Scan**: 2 LOW severity issues (acceptable)
+- **Dependency Vulnerabilities**: 0 HIGH/CRITICAL
+- **Hash Pinning**: Available via `requirements-hashed.txt`
+
+### Guardrail Status
+- ✅ Pre-commit hooks: Configured and active
+- ✅ CI/CD Pipeline: 6 jobs operational
+- ✅ Architecture validation: Automated
+- ✅ Code formatting: Black + isort enforced
+- ✅ Type checking: MyPy baseline mode
+
+*Metrics are updated automatically via CI/CD and monthly health checks.*
+
 ## 🔧 Building from Source
 
 ### **Automated Build (Recommended):**

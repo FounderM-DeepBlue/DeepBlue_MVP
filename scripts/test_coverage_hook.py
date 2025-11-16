@@ -15,7 +15,7 @@ def main() -> int:
             "-m",
             "pytest",
             "--cov=src",
-            "--cov-fail-under=80",
+            "--cov-fail-under=90",  # Stricter threshold for pre-commit (CI uses 80%)
             "--no-cov-on-fail",
         ],
         capture_output=True,
@@ -44,4 +44,3 @@ def main() -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
-

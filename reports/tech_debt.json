@@ -1,0 +1,832 @@
+{
+  "generated_at": "2025-11-15T20:28:54.114181",
+  "summary": {
+    "total_todo_comments": 0,
+    "todo_by_type": {},
+    "total_files_analyzed": 42,
+    "total_lines_of_code": 3916,
+    "high_complexity_functions_count": 8
+  },
+  "todos": {},
+  "complexity": {
+    "src\\config\\dependencies.py": [
+      {
+        "function": "_identity_decorator",
+        "line": 46,
+        "complexity": 1
+      },
+      {
+        "function": "_always_false_predicate",
+        "line": 55,
+        "complexity": 1
+      },
+      {
+        "function": "_passthrough_callable",
+        "line": 64,
+        "complexity": 1
+      },
+      {
+        "function": "decorator",
+        "line": 49,
+        "complexity": 1
+      },
+      {
+        "function": "predicate",
+        "line": 58,
+        "complexity": 1
+      },
+      {
+        "function": "handler",
+        "line": 65,
+        "complexity": 1
+      }
+    ],
+    "src\\data\\fundamental_analysis.py": [
+      {
+        "function": "fundamental_score",
+        "line": 21,
+        "complexity": 21
+      },
+      {
+        "function": "fetch_company_data",
+        "line": 162,
+        "complexity": 9
+      },
+      {
+        "function": "compute_positive_quarterly_revenue_growth",
+        "line": 242,
+        "complexity": 9
+      },
+      {
+        "function": "get_upcoming_earnings_call",
+        "line": 297,
+        "complexity": 12
+      }
+    ],
+    "src\\data\\options_analysis.py": [
+      {
+        "function": "evaluate_options",
+        "line": 16,
+        "complexity": 18
+      },
+      {
+        "function": "_closest_expiration",
+        "line": 65,
+        "complexity": 2
+      },
+      {
+        "function": "process_expiration",
+        "line": 83,
+        "complexity": 11
+      }
+    ],
+    "src\\data\\technical_analysis.py": [
+      {
+        "function": "_ensure_float",
+        "line": 12,
+        "complexity": 2
+      },
+      {
+        "function": "calculate_indicators",
+        "line": 31,
+        "complexity": 4
+      },
+      {
+        "function": "get_early_entry_price",
+        "line": 81,
+        "complexity": 9
+      },
+      {
+        "function": "get_mid_entry_price",
+        "line": 128,
+        "complexity": 8
+      },
+      {
+        "function": "get_deep_entry_price",
+        "line": 176,
+        "complexity": 9
+      },
+      {
+        "function": "calculate_price_forecast",
+        "line": 230,
+        "complexity": 15
+      }
+    ],
+    "src\\data\\yahoo_client.py": [
+      {
+        "function": "__post_init__",
+        "line": 36,
+        "complexity": 1
+      },
+      {
+        "function": "_throttled",
+        "line": 41,
+        "complexity": 2
+      },
+      {
+        "function": "_retryable",
+        "line": 62,
+        "complexity": 3
+      },
+      {
+        "function": "history",
+        "line": 97,
+        "complexity": 1
+      },
+      {
+        "function": "info",
+        "line": 116,
+        "complexity": 2
+      },
+      {
+        "function": "options",
+        "line": 128,
+        "complexity": 2
+      },
+      {
+        "function": "option_chain",
+        "line": 140,
+        "complexity": 1
+      }
+    ],
+    "src\\protection\\algorithm_guard.py": [
+      {
+        "function": "calculate_price_forecast",
+        "line": 96,
+        "complexity": 1
+      },
+      {
+        "function": "__init__",
+        "line": 19,
+        "complexity": 1
+      },
+      {
+        "function": "protect_algorithm",
+        "line": 23,
+        "complexity": 4
+      },
+      {
+        "function": "_verify_integrity",
+        "line": 55,
+        "complexity": 2
+      },
+      {
+        "function": "_detect_debugger",
+        "line": 63,
+        "complexity": 6
+      },
+      {
+        "function": "_log_suspicious_activity",
+        "line": 85,
+        "complexity": 1
+      },
+      {
+        "function": "protected_wrapper",
+        "line": 33,
+        "complexity": 4
+      }
+    ],
+    "src\\protection\\api_encryption.py": [
+      {
+        "function": "__init__",
+        "line": 18,
+        "complexity": 2
+      },
+      {
+        "function": "_generate_master_password",
+        "line": 22,
+        "complexity": 1
+      },
+      {
+        "function": "_create_fernet",
+        "line": 26,
+        "complexity": 1
+      },
+      {
+        "function": "encrypt_api_key",
+        "line": 39,
+        "complexity": 1
+      },
+      {
+        "function": "decrypt_api_key",
+        "line": 43,
+        "complexity": 2
+      },
+      {
+        "function": "encrypt_config",
+        "line": 50,
+        "complexity": 1
+      },
+      {
+        "function": "decrypt_config",
+        "line": 57,
+        "complexity": 3
+      }
+    ],
+    "src\\protection\\obfuscator.py": [
+      {
+        "function": "__init__",
+        "line": 14,
+        "complexity": 2
+      },
+      {
+        "function": "obfuscate_string",
+        "line": 17,
+        "complexity": 1
+      },
+      {
+        "function": "deobfuscate_string",
+        "line": 23,
+        "complexity": 2
+      },
+      {
+        "function": "obfuscate_algorithm",
+        "line": 32,
+        "complexity": 2
+      }
+    ],
+    "src\\protection\\runtime_guard.py": [
+      {
+        "function": "__init__",
+        "line": 16,
+        "complexity": 1
+      },
+      {
+        "function": "start_protection",
+        "line": 21,
+        "complexity": 1
+      },
+      {
+        "function": "stop_protection",
+        "line": 29,
+        "complexity": 1
+      },
+      {
+        "function": "_anti_tamper_loop",
+        "line": 33,
+        "complexity": 6
+      },
+      {
+        "function": "_detect_debugging",
+        "line": 55,
+        "complexity": 2
+      },
+      {
+        "function": "_check_process_integrity",
+        "line": 65,
+        "complexity": 1
+      },
+      {
+        "function": "_detect_memory_patching",
+        "line": 70,
+        "complexity": 1
+      },
+      {
+        "function": "_handle_tampering",
+        "line": 75,
+        "complexity": 1
+      }
+    ],
+    "src\\services\\technical_entries.py": [
+      {
+        "function": "compute_entry_prices",
+        "line": 16,
+        "complexity": 1
+      }
+    ],
+    "src\\ui\\main_app.py": [
+      {
+        "function": "_safe_run_in_executor",
+        "line": 27,
+        "complexity": 5
+      },
+      {
+        "function": "filter",
+        "line": 61,
+        "complexity": 1
+      },
+      {
+        "function": "__init__",
+        "line": 75,
+        "complexity": 1
+      },
+      {
+        "function": "setup_page",
+        "line": 240,
+        "complexity": 2
+      },
+      {
+        "function": "setup_ui",
+        "line": 262,
+        "complexity": 1
+      },
+      {
+        "function": "show_input_screen",
+        "line": 275,
+        "complexity": 3
+      },
+      {
+        "function": "show_loading_screen",
+        "line": 294,
+        "complexity": 3
+      },
+      {
+        "function": "reset_forecast_state",
+        "line": 316,
+        "complexity": 1
+      },
+      {
+        "function": "analyze_stock",
+        "line": 322,
+        "complexity": 7
+      },
+      {
+        "function": "cleanup",
+        "line": 335,
+        "complexity": 8
+      },
+      {
+        "function": "show_results_screen",
+        "line": 382,
+        "complexity": 3
+      },
+      {
+        "function": "display_stock_info",
+        "line": 414,
+        "complexity": 10
+      },
+      {
+        "function": "display_fundamental_analysis",
+        "line": 459,
+        "complexity": 3
+      },
+      {
+        "function": "display_options_analysis",
+        "line": 474,
+        "complexity": 3
+      },
+      {
+        "function": "show_error",
+        "line": 486,
+        "complexity": 1
+      },
+      {
+        "function": "_asyncio_exception_handler",
+        "line": 493,
+        "complexity": 3
+      },
+      {
+        "function": "refresh_options_with_forecast",
+        "line": 503,
+        "complexity": 2
+      },
+      {
+        "function": "show_analysis_summary",
+        "line": 510,
+        "complexity": 22
+      }
+    ],
+    "src\\utils\\cache.py": [
+      {
+        "function": "__init__",
+        "line": 15,
+        "complexity": 1
+      },
+      {
+        "function": "get",
+        "line": 26,
+        "complexity": 3
+      },
+      {
+        "function": "set",
+        "line": 49,
+        "complexity": 1
+      },
+      {
+        "function": "clear",
+        "line": 62,
+        "complexity": 1
+      },
+      {
+        "function": "size",
+        "line": 67,
+        "complexity": 1
+      }
+    ],
+    "src\\utils\\logger.py": [
+      {
+        "function": "setup_logger",
+        "line": 10,
+        "complexity": 21
+      }
+    ],
+    "src\\utils\\rate_limiter.py": [
+      {
+        "function": "__init__",
+        "line": 15,
+        "complexity": 2
+      },
+      {
+        "function": "acquire",
+        "line": 29,
+        "complexity": 2
+      },
+      {
+        "function": "wait_for_tokens",
+        "line": 54,
+        "complexity": 2
+      }
+    ],
+    "src\\utils\\validators.py": [
+      {
+        "function": "validate_symbol",
+        "line": 17,
+        "complexity": 7
+      },
+      {
+        "function": "validate_price_data",
+        "line": 40,
+        "complexity": 5
+      }
+    ],
+    "src\\ui\\components\\chart_builder.py": [
+      {
+        "function": "__init__",
+        "line": 13,
+        "complexity": 2
+      },
+      {
+        "function": "_resolve",
+        "line": 17,
+        "complexity": 1
+      },
+      {
+        "function": "create_chart",
+        "line": 22,
+        "complexity": 27
+      }
+    ],
+    "src\\ui\\components\\chart_legend.py": [
+      {
+        "function": "__init__",
+        "line": 13,
+        "complexity": 2
+      },
+      {
+        "function": "_resolve",
+        "line": 17,
+        "complexity": 1
+      },
+      {
+        "function": "create_legend",
+        "line": 21,
+        "complexity": 21
+      }
+    ],
+    "src\\ui\\components\\fundamental_card.py": [
+      {
+        "function": "__init__",
+        "line": 13,
+        "complexity": 1
+      },
+      {
+        "function": "_body_container",
+        "line": 20,
+        "complexity": 7
+      },
+      {
+        "function": "update",
+        "line": 42,
+        "complexity": 14
+      }
+    ],
+    "src\\ui\\components\\options_card.py": [
+      {
+        "function": "__init__",
+        "line": 14,
+        "complexity": 1
+      },
+      {
+        "function": "_body_container",
+        "line": 21,
+        "complexity": 7
+      },
+      {
+        "function": "update",
+        "line": 43,
+        "complexity": 13
+      },
+      {
+        "function": "_set_message",
+        "line": 167,
+        "complexity": 2
+      },
+      {
+        "function": "_build_loading_indicator",
+        "line": 186,
+        "complexity": 1
+      },
+      {
+        "function": "_build_forecast_row",
+        "line": 203,
+        "complexity": 13
+      },
+      {
+        "function": "_build_leaps_section",
+        "line": 307,
+        "complexity": 15
+      },
+      {
+        "function": "_header_cell",
+        "line": 348,
+        "complexity": 1
+      },
+      {
+        "function": "_cell",
+        "line": 395,
+        "complexity": 1
+      }
+    ],
+    "src\\ui\\components\\stock_info.py": [
+      {
+        "function": "__init__",
+        "line": 23,
+        "complexity": 1
+      },
+      {
+        "function": "_create_empty_fundamental_card",
+        "line": 27,
+        "complexity": 1
+      },
+      {
+        "function": "_create_empty_options_card",
+        "line": 70,
+        "complexity": 1
+      },
+      {
+        "function": "_extract_info",
+        "line": 113,
+        "complexity": 7
+      },
+      {
+        "function": "_build_basic_info_card",
+        "line": 135,
+        "complexity": 1
+      },
+      {
+        "function": "_build_error_card",
+        "line": 175,
+        "complexity": 1
+      },
+      {
+        "function": "render",
+        "line": 202,
+        "complexity": 5
+      }
+    ],
+    "src\\ui\\handlers\\analysis_handler.py": [
+      {
+        "function": "__init__",
+        "line": 24,
+        "complexity": 2
+      },
+      {
+        "function": "analyze",
+        "line": 40,
+        "complexity": 10
+      },
+      {
+        "function": "_analyze_async",
+        "line": 78,
+        "complexity": 8
+      },
+      {
+        "function": "_on_success",
+        "line": 128,
+        "complexity": 5
+      },
+      {
+        "function": "_load_fundamentals",
+        "line": 154,
+        "complexity": 4
+      },
+      {
+        "function": "_handle_fetch_error",
+        "line": 177,
+        "complexity": 2
+      },
+      {
+        "function": "_call",
+        "line": 198,
+        "complexity": 2
+      },
+      {
+        "function": "_executor_shutdown",
+        "line": 204,
+        "complexity": 2
+      },
+      {
+        "function": "_show_error",
+        "line": 210,
+        "complexity": 1
+      },
+      {
+        "function": "_log_error",
+        "line": 213,
+        "complexity": 2
+      }
+    ],
+    "src\\ui\\handlers\\chart_handler.py": [
+      {
+        "function": "__init__",
+        "line": 18,
+        "complexity": 2
+      },
+      {
+        "function": "_resolve",
+        "line": 28,
+        "complexity": 4
+      },
+      {
+        "function": "update_chart",
+        "line": 39,
+        "complexity": 12
+      },
+      {
+        "function": "_update_chart_async",
+        "line": 82,
+        "complexity": 20
+      },
+      {
+        "function": "_on_chart_success",
+        "line": 167,
+        "complexity": 18
+      },
+      {
+        "function": "_on_chart_error",
+        "line": 311,
+        "complexity": 4
+      }
+    ],
+    "src\\ui\\views\\input_view.py": [
+      {
+        "function": "__init__",
+        "line": 13,
+        "complexity": 1
+      },
+      {
+        "function": "create_view",
+        "line": 19,
+        "complexity": 1
+      }
+    ],
+    "src\\ui\\views\\loading_view.py": [
+      {
+        "function": "__init__",
+        "line": 13,
+        "complexity": 1
+      },
+      {
+        "function": "create_view",
+        "line": 18,
+        "complexity": 1
+      },
+      {
+        "function": "start_animation",
+        "line": 56,
+        "complexity": 5
+      },
+      {
+        "function": "animate_loading",
+        "line": 76,
+        "complexity": 3
+      }
+    ],
+    "src\\ui\\views\\results_view.py": [
+      {
+        "function": "__init__",
+        "line": 13,
+        "complexity": 1
+      },
+      {
+        "function": "create_view",
+        "line": 23,
+        "complexity": 1
+      },
+      {
+        "function": "_build_header",
+        "line": 50,
+        "complexity": 1
+      },
+      {
+        "function": "_build_controls_card",
+        "line": 77,
+        "complexity": 2
+      },
+      {
+        "function": "_build_analysis_card",
+        "line": 144,
+        "complexity": 1
+      },
+      {
+        "function": "_build_chart_card",
+        "line": 163,
+        "complexity": 1
+      }
+    ]
+  },
+  "lines_of_code": {
+    "src\\__init__.py": 9,
+    "src\\config\\constants.py": 16,
+    "src\\config\\dependencies.py": 75,
+    "src\\config\\settings.py": 4,
+    "src\\config\\__init__.py": 0,
+    "src\\data\\fundamental_analysis.py": 261,
+    "src\\data\\options_analysis.py": 144,
+    "src\\data\\technical_analysis.py": 236,
+    "src\\data\\yahoo_client.py": 123,
+    "src\\data\\__init__.py": 0,
+    "src\\protection\\algorithm_guard.py": 65,
+    "src\\protection\\api_encryption.py": 54,
+    "src\\protection\\obfuscator.py": 45,
+    "src\\protection\\runtime_guard.py": 55,
+    "src\\protection\\__init__.py": 3,
+    "src\\services\\fundamental_analysis.py": 13,
+    "src\\services\\options_analysis.py": 3,
+    "src\\services\\technical_analysis.py": 3,
+    "src\\services\\technical_entries.py": 17,
+    "src\\services\\yahoo_client.py": 3,
+    "src\\services\\__init__.py": 8,
+    "src\\ui\\main_app.py": 489,
+    "src\\ui\\__init__.py": 0,
+    "src\\utils\\cache.py": 56,
+    "src\\utils\\exceptions.py": 9,
+    "src\\utils\\logger.py": 85,
+    "src\\utils\\rate_limiter.py": 47,
+    "src\\utils\\validators.py": 40,
+    "src\\utils\\__init__.py": 0,
+    "src\\ui\\components\\chart_builder.py": 270,
+    "src\\ui\\components\\chart_legend.py": 190,
+    "src\\ui\\components\\fundamental_card.py": 166,
+    "src\\ui\\components\\options_card.py": 441,
+    "src\\ui\\components\\stock_info.py": 228,
+    "src\\ui\\components\\__init__.py": 13,
+    "src\\ui\\handlers\\analysis_handler.py": 163,
+    "src\\ui\\handlers\\chart_handler.py": 267,
+    "src\\ui\\handlers\\__init__.py": 4,
+    "src\\ui\\views\\input_view.py": 68,
+    "src\\ui\\views\\loading_view.py": 70,
+    "src\\ui\\views\\results_view.py": 168,
+    "src\\ui\\views\\__init__.py": 5
+  },
+  "high_complexity_functions": [
+    {
+      "file": "src\\data\\fundamental_analysis.py",
+      "function": "fundamental_score",
+      "line": 21,
+      "complexity": 21
+    },
+    {
+      "file": "src\\data\\options_analysis.py",
+      "function": "evaluate_options",
+      "line": 16,
+      "complexity": 18
+    },
+    {
+      "file": "src\\ui\\main_app.py",
+      "function": "show_analysis_summary",
+      "line": 510,
+      "complexity": 22
+    },
+    {
+      "file": "src\\utils\\logger.py",
+      "function": "setup_logger",
+      "line": 10,
+      "complexity": 21
+    },
+    {
+      "file": "src\\ui\\components\\chart_builder.py",
+      "function": "create_chart",
+      "line": 22,
+      "complexity": 27
+    },
+    {
+      "file": "src\\ui\\components\\chart_legend.py",
+      "function": "create_legend",
+      "line": 21,
+      "complexity": 21
+    },
+    {
+      "file": "src\\ui\\handlers\\chart_handler.py",
+      "function": "_update_chart_async",
+      "line": 82,
+      "complexity": 20
+    },
+    {
+      "file": "src\\ui\\handlers\\chart_handler.py",
+      "function": "_on_chart_success",
+      "line": 167,
+      "complexity": 18
+    }
+  ]
+}
