@@ -183,21 +183,23 @@ jobs:
         run: |
           pytest --cov=src --cov-report=xml --cov-report=html --cov-fail-under=${{ env.MIN_COVERAGE }} -v
       - name: Collect Coverage Artifacts
-        shell: bash
+        shell: python
         env:
           OS_NAME: ${{ matrix.os_name }}
         run: |
-          python - <<PY
-            import shutil
-            from pathlib import Path
-            import os
-            os_name = os.environ['OS_NAME']
-            os.makedirs('coverage-artifacts', exist_ok=True)
-            if Path('coverage.xml').exists():
-                Path('coverage.xml').rename(f'coverage-{os_name}.xml')
-            if Path('htmlcov').exists():
-                shutil.move('htmlcov', f'coverage-{os_name}')
-          PY
+          import shutil, os
+          from pathlib import Path
+
+          os_name = os.environ['OS_NAME']
+          os.makedirs('coverage-artifacts', exist_ok=True)
+
+          xml_file = Path('coverage.xml')
+          if xml_file.exists():
+              xml_file.rename(f'coverage-{os_name}.xml')
+
+          html_dir = Path('htmlcov')
+          if html_dir.exists():
+              shutil.move(str(html_dir), f'coverage-{os_name}')
       - name: Upload Test Results
         uses: actions/upload-artifact@v4
         if: always()
@@ -276,36 +278,36 @@ jobs:
           fi
         continue-on-error: true
       - name: Package Artifact
+        shell: python
         env:
           ARTIFACT_EXT: ${{ matrix.artifact_ext }}
           ARTIFACT_NAME: ${{ matrix.artifact_name }}
         run: |
-          python - <<PY
-            import shutil
-            import zipfile
-            import tarfile
-            from pathlib import Path
-            import os
-            artifact_ext = os.environ['ARTIFACT_EXT']
-            artifact_name = os.environ['ARTIFACT_NAME']
-            artifact = Path('dist') / f'StockAnalyzer{artifact_ext}'
-            if not artifact.exists():
-                raise SystemExit('Artifact missing: ' + str(artifact))
-            pkg = Path(artifact_name)
-            if pkg.suffix == '.zip':
-                with zipfile.ZipFile(pkg, 'w', compression=zipfile.ZIP_DEFLATED) as zf:
-                    zf.write(artifact, artifact.name)
-                    chk = Path('dist') / 'checksum.txt'
-                    if chk.exists():
-                        zf.write(chk, chk.name)
-            else:
-                with tarfile.open(pkg, 'w:gz') as tar:
-                    tar.add(artifact, arcname=artifact.name)
-                    chk = Path('dist') / 'checksum.txt'
-                    if chk.exists():
-                        tar.add(chk, arcname=chk.name)
-            print(pkg)
-          PY
+          import shutil
+          import zipfile
+          import tarfile
+          from pathlib import Path
+          import os
+
+          artifact_ext = os.environ['ARTIFACT_EXT']
+          artifact_name = os.environ['ARTIFACT_NAME']
+          artifact = Path('dist') / f'StockAnalyzer{artifact_ext}'
+          if not artifact.exists():
+              raise SystemExit('Artifact missing: ' + str(artifact))
+          pkg = Path(artifact_name)
+          if pkg.suffix == '.zip':
+              with zipfile.ZipFile(pkg, 'w', compression=zipfile.ZIP_DEFLATED) as zf:
+                  zf.write(artifact, artifact.name)
+                  chk = Path('dist') / 'checksum.txt'
+                  if chk.exists():
+                      zf.write(chk, chk.name)
+          else:
+              with tarfile.open(pkg, 'w:gz') as tar:
+                  tar.add(artifact, arcname=artifact.name)
+                  chk = Path('dist') / 'checksum.txt'
+                  if chk.exists():
+                      tar.add(chk, arcname=chk.name)
+          print(pkg)
       - name: Upload Desktop Artifact
         uses: actions/upload-artifact@v4
         with:
