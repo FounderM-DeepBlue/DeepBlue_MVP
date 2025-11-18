@@ -6,10 +6,15 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from src.config.constants import DEEP_ENTRY_EXCLUDE_DAYS, MID_ENTRY_EXCLUDE_DAYS
 from src.data.technical_analysis import (
+    EntryLevels,
     _ensure_float,
+    calculate_entry_prices,
     calculate_indicators,
     calculate_price_forecast,
+    compute_three_entries,
+    find_optimal_exclusion_periods,
     get_deep_entry_price,
     get_early_entry_price,
     get_mid_entry_price,
@@ -254,6 +259,45 @@ class TestGetMidEntryPrice:
         if not pd.isna(result):
             assert result <= early_entry
 
+    def test_get_mid_entry_price_with_exclusion(self):
+        """Excluding recent days should pull the mid entry lower."""
+        total_days = 120
+        low_values = np.linspace(90, 150, total_days)
+        df = pd.DataFrame(
+            {
+                "Open": [100.0] * total_days,
+                "High": [101.0] * total_days,
+                "Low": low_values,
+                "Close": low_values,
+                "Volume": [1_000_000.0] * total_days,
+                "RSI": [55.0] * total_days,
+            }
+        )
+
+        baseline = get_mid_entry_price(df)
+        excluded = get_mid_entry_price(df, exclude_recent_days=10)
+
+        assert not pd.isna(baseline)
+        assert not pd.isna(excluded)
+        assert excluded != baseline
+
+    def test_get_mid_entry_price_insufficient_data_after_exclusion(self):
+        """Return NaN when exclusion removes too many days."""
+        df = pd.DataFrame(
+            {
+                "Open": [100.0] * 55,
+                "High": [101.0] * 55,
+                "Low": [99.0] * 55,
+                "Close": [100.5] * 55,
+                "Volume": [1_000_000.0] * 55,
+                "RSI": [40.0] * 55,
+            }
+        )
+
+        result = get_mid_entry_price(df, exclude_recent_days=10)
+
+        assert pd.isna(result)
+
 
 class TestGetDeepEntryPrice:
     """Test get_deep_entry_price function."""
@@ -286,6 +330,45 @@ class TestGetDeepEntryPrice:
         if not pd.isna(result):
             assert result <= mid_entry
 
+    def test_get_deep_entry_price_with_exclusion(self):
+        """Excluding recent days should pull the deep entry lower."""
+        total_days = 260
+        low_values = np.linspace(80, 160, total_days)
+        df = pd.DataFrame(
+            {
+                "Open": [100.0] * total_days,
+                "High": [101.0] * total_days,
+                "Low": low_values,
+                "Close": low_values,
+                "Volume": [1_000_000.0] * total_days,
+                "RSI": [60.0] * total_days,
+            }
+        )
+
+        baseline = get_deep_entry_price(df)
+        excluded = get_deep_entry_price(df, exclude_recent_days=20)
+
+        assert not pd.isna(baseline)
+        assert not pd.isna(excluded)
+        assert excluded < baseline
+
+    def test_get_deep_entry_price_insufficient_data_after_exclusion(self):
+        """Return NaN when exclusion removes too many days."""
+        df = pd.DataFrame(
+            {
+                "Open": [100.0] * 205,
+                "High": [101.0] * 205,
+                "Low": [90.0] * 205,
+                "Close": [100.0] * 205,
+                "Volume": [1_000_000.0] * 205,
+                "RSI": [45.0] * 205,
+            }
+        )
+
+        result = get_deep_entry_price(df, exclude_recent_days=10)
+
+        assert pd.isna(result)
+
 
 class TestCalculatePriceForecast:
     """Test calculate_price_forecast function."""
@@ -317,6 +400,148 @@ class TestCalculatePriceForecast:
         result = calculate_price_forecast(short_data)
 
         assert pd.isna(result["predicted_price"]) or result["confidence"] == 0
+
+
+class TestEntryPriceHelpers:
+    """Test helper functions for entry price configuration."""
+
+    def test_calculate_entry_prices_helper(self, sample_stock_data_with_indicators):
+        """Helper should return expected structure."""
+        early_entry = get_early_entry_price(sample_stock_data_with_indicators)
+        result = calculate_entry_prices(
+            sample_stock_data_with_indicators,
+            early_entry=early_entry,
+        )
+
+        assert result["early_entry"] == early_entry
+        assert "mid_entry" in result
+        assert "deep_entry" in result
+        assert result["config"]["mid_exclude_days"] == MID_ENTRY_EXCLUDE_DAYS
+        assert result["config"]["deep_exclude_days"] == DEEP_ENTRY_EXCLUDE_DAYS
+
+    def test_find_optimal_exclusion_periods(self, sample_stock_data_with_indicators):
+        """Auto tuning should return near-zero difference for known targets."""
+        early_entry = get_early_entry_price(sample_stock_data_with_indicators)
+        mid_value = get_mid_entry_price(
+            sample_stock_data_with_indicators,
+            early_entry=early_entry,
+            exclude_recent_days=0,
+        )
+        deep_value = get_deep_entry_price(
+            sample_stock_data_with_indicators,
+            early_entry=early_entry,
+            mid_entry=mid_value,
+            exclude_recent_days=0,
+        )
+
+        optimal = find_optimal_exclusion_periods(
+            sample_stock_data_with_indicators,
+            target_mid=mid_value,
+            target_deep=deep_value,
+            early_entry=early_entry,
+            max_exclude=20,
+        )
+
+        assert optimal["mid_entry"]["difference"] == pytest.approx(0, abs=1e-6)
+        assert optimal["deep_entry"]["difference"] == pytest.approx(0, abs=1e-6)
+        assert isinstance(optimal["mid_entry"]["optimal_exclude_days"], int)
+        assert isinstance(optimal["deep_entry"]["optimal_exclude_days"], int)
+
+
+class TestWeightedEntryPrices:
+    """Ensure the weighted entry logic favors older lows below the early entry."""
+
+    @staticmethod
+    def _build_price_df(lows: list[float]) -> pd.DataFrame:
+        length = len(lows)
+        return pd.DataFrame(
+            {
+                "Open": [100.0] * length,
+                "High": [101.0] * length,
+                "Low": lows,
+                "Close": lows,
+                "Volume": [1_000_000.0] * length,
+                "RSI": [50.0] * length,
+            }
+        )
+
+    def test_mid_entry_weighted_prefers_older_lows(self):
+        """Mid should be pulled down toward older lows even when recent lows are higher."""
+        lows = [80.0] * 30 + [120.0] * 20
+        df = self._build_price_df(lows)
+
+        early = get_early_entry_price(df)
+        mid = get_mid_entry_price(df, early_entry=early, exclude_recent_days=0)
+
+        assert early == 120.0
+        assert mid <= 80.0
+        assert mid < early
+
+    def test_deep_entry_weighted_prefers_older_lows(self):
+        """Deep should fall below mid when older lows are the lowest in the 200-day window."""
+        lows = [70.0] * 190 + [130.0] * 20
+        df = self._build_price_df(lows)
+
+        early = get_early_entry_price(df)
+        mid = get_mid_entry_price(df, early_entry=early, exclude_recent_days=0)
+        deep = get_deep_entry_price(
+            df, early_entry=early, mid_entry=mid, exclude_recent_days=0
+        )
+
+        assert early == 130.0
+        assert mid <= 70.0
+        assert deep <= 70.0
+        assert deep <= mid
+
+
+class TestComputeThreeEntries:
+    """New downturn-regime entry generator."""
+
+    def test_step_mode_enforces_strict_separation(self):
+        levels = compute_three_entries(
+            price=90.0,
+            ma=100.0,
+            ma_slope=-0.2,
+            rsi=30.0,
+            atr=2.5,
+            ret_vol=0.02,
+            tick=0.05,
+            mode="step",
+        )
+
+        assert isinstance(levels, EntryLevels)
+        assert levels.early > levels.medium > levels.deep
+        assert levels.early - levels.medium >= 0.05
+        assert levels.medium - levels.deep >= 0.05
+
+    def test_zscore_mode_needs_std(self):
+        levels = compute_three_entries(
+            price=80.0,
+            ma=90.0,
+            ma_slope=-0.1,
+            rsi=25.0,
+            atr=1.0,
+            ret_vol=0.01,
+            tick=0.1,
+            mode="zscore",
+            std_price=5.0,
+        )
+
+        assert isinstance(levels, EntryLevels)
+        assert levels.early > levels.medium > levels.deep
+
+    def test_regime_filter_blocks_updates(self):
+        assert (
+            compute_three_entries(
+                price=120.0,
+                ma=100.0,
+                ma_slope=0.5,
+                rsi=60.0,
+                atr=2.0,
+                ret_vol=0.02,
+            )
+            is None
+        )
 
 
 class TestEnsureFloat:

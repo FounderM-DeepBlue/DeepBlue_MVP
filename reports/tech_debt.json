@@ -1,10 +1,10 @@
 {
-  "generated_at": "2025-11-16T17:53:25.167909",
+  "generated_at": "2025-11-17T22:58:11.609343",
   "summary": {
     "total_todo_comments": 0,
     "todo_by_type": {},
     "total_files_analyzed": 42,
-    "total_lines_of_code": 3916,
+    "total_lines_of_code": 4329,
     "high_complexity_functions_count": 8
   },
   "todos": {},
@@ -83,32 +83,92 @@
     "src\\data\\technical_analysis.py": [
       {
         "function": "_ensure_float",
-        "line": 12,
+        "line": 30,
         "complexity": 2
       },
       {
+        "function": "in_downturn_regime",
+        "line": 49,
+        "complexity": 3
+      },
+      {
+        "function": "compute_step_size",
+        "line": 62,
+        "complexity": 3
+      },
+      {
+        "function": "round_to_tick",
+        "line": 89,
+        "complexity": 2
+      },
+      {
+        "function": "enforce_tick_spacing",
+        "line": 95,
+        "complexity": 4
+      },
+      {
+        "function": "compute_zscore_levels",
+        "line": 107,
+        "complexity": 2
+      },
+      {
+        "function": "compute_three_entries",
+        "line": 122,
+        "complexity": 4
+      },
+      {
+        "function": "calculate_atr",
+        "line": 177,
+        "complexity": 5
+      },
+      {
+        "function": "calculate_return_volatility",
+        "line": 194,
+        "complexity": 4
+      },
+      {
+        "function": "get_linear_decay_weights",
+        "line": 204,
+        "complexity": 2
+      },
+      {
+        "function": "calculate_weighted_minimum",
+        "line": 222,
+        "complexity": 4
+      },
+      {
         "function": "calculate_indicators",
-        "line": 31,
+        "line": 253,
         "complexity": 4
       },
       {
         "function": "get_early_entry_price",
-        "line": 81,
+        "line": 303,
         "complexity": 9
       },
       {
         "function": "get_mid_entry_price",
-        "line": 128,
-        "complexity": 8
+        "line": 350,
+        "complexity": 10
       },
       {
         "function": "get_deep_entry_price",
-        "line": 176,
-        "complexity": 9
+        "line": 418,
+        "complexity": 12
+      },
+      {
+        "function": "calculate_entry_prices",
+        "line": 489,
+        "complexity": 1
+      },
+      {
+        "function": "find_optimal_exclusion_periods",
+        "line": 538,
+        "complexity": 7
       },
       {
         "function": "calculate_price_forecast",
-        "line": 230,
+        "line": 620,
         "complexity": 15
       }
     ],
@@ -290,8 +350,8 @@
     "src\\services\\technical_entries.py": [
       {
         "function": "compute_entry_prices",
-        "line": 16,
-        "complexity": 1
+        "line": 32,
+        "complexity": 5
       }
     ],
     "src\\ui\\main_app.py": [
@@ -737,13 +797,13 @@
   },
   "lines_of_code": {
     "src\\__init__.py": 9,
-    "src\\config\\constants.py": 16,
+    "src\\config\\constants.py": 30,
     "src\\config\\dependencies.py": 75,
     "src\\config\\settings.py": 4,
     "src\\config\\__init__.py": 0,
     "src\\data\\fundamental_analysis.py": 261,
     "src\\data\\options_analysis.py": 144,
-    "src\\data\\technical_analysis.py": 236,
+    "src\\data\\technical_analysis.py": 574,
     "src\\data\\yahoo_client.py": 123,
     "src\\data\\__init__.py": 0,
     "src\\protection\\algorithm_guard.py": 65,
@@ -754,7 +814,7 @@
     "src\\services\\fundamental_analysis.py": 13,
     "src\\services\\options_analysis.py": 3,
     "src\\services\\technical_analysis.py": 3,
-    "src\\services\\technical_entries.py": 17,
+    "src\\services\\technical_entries.py": 78,
     "src\\services\\yahoo_client.py": 3,
     "src\\services\\__init__.py": 8,
     "src\\ui\\main_app.py": 489,

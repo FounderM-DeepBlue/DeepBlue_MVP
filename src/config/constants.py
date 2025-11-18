@@ -1,6 +1,8 @@
 """
-Configuration constants for the Stock Analysis Application
+# Configuration constants for the Stock Analysis Application
 """
+
+from typing import Literal
 
 # API Configuration
 YAHOO_MAX_RPS = 2.0  # Max requests per second for Yahoo Finance API
@@ -16,6 +18,22 @@ MAX_52W_DECLINE = 0.30  # 30% max decline from 52-week high
 
 # Chart Configuration
 CHART_CACHE_TTL = 60  # Cache charts for 60 seconds
+
+# Entry price configuration
+MID_ENTRY_EXCLUDE_DAYS = 15  # Default exclusion days for mid entry
+DEEP_ENTRY_EXCLUDE_DAYS = 0  # Default exclusion days for deep entry
+MID_ENTRY_ALPHA = 0.3  # Linear-decay weight for mid entry (recent weight)
+DEEP_ENTRY_ALPHA = 0.2  # Linear-decay weight for deep entry (recent weight)
+ENTRY_WEIGHT_PERCENTILE = 0.10  # Weighted percentile used to calculate support
+ENTRY_TICK_SIZE = 0.01
+ENTRY_STEP_K = 0.8
+ENTRY_STEP_W1 = 0.7
+ENTRY_STEP_W2 = 0.3
+ENTRY_STEP_MODE: Literal["step", "zscore"] = "zscore"
+ENTRY_ZSCORE_ZMAX = 3.0
+ENTRY_ZSCORE_RMIN = 0.15
+ENTRY_ZSCORE_RMAX = 0.4
+ENTRY_REGIME_RSI_THRESHOLD = 50.0
 
 # UI Configuration
 CARD_WIDTH = 320
