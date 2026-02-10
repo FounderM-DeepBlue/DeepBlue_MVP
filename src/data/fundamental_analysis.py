@@ -5,6 +5,7 @@ Fundamental analysis functions for stock evaluation
 from typing import Any, Dict, Optional
 
 import pandas as pd
+from pandas import Timestamp
 
 from ..config.constants import (
     MAX_52W_DECLINE,
@@ -304,35 +305,56 @@ def get_upcoming_earnings_call(ticker_symbol: str) -> Optional[str]:
     Returns:
         Earnings call date string or None if not available
     """
+
+    def normalize_date(value: Any) -> Optional[Timestamp]:
+        try:
+            timestamp = pd.to_datetime(value)
+        except Exception:
+            return None
+
+        if timestamp is None:
+            return None
+
+        timestamp = Timestamp(timestamp)
+
+        if timestamp.tzinfo is not None:
+            timestamp = timestamp.tz_convert("UTC").tz_localize(None)
+
+        return timestamp.normalize()
+
     try:
         yh = YahooClient(ticker_symbol)
 
-        # Get calendar data
         calendar = yh._ticker.calendar
+        dates: list[Timestamp] = []
 
         if calendar is not None:
-            # Handle both dict and DataFrame formats
             if isinstance(calendar, dict):
-                # Calendar is a dict with 'Earnings Date' key
-                if "Earnings Date" in calendar and calendar["Earnings Date"]:
-                    earnings_date = calendar["Earnings Date"]
-                    if (
-                        isinstance(earnings_date, (list, tuple))
-                        and len(earnings_date) > 0
-                    ):
-                        earnings_date = earnings_date[0]
-                    if hasattr(earnings_date, "strftime"):
-                        formatted = earnings_date.strftime("%Y-%m-%d")
-                        return str(formatted)
-                    return str(earnings_date)
+                earnings_entry = calendar.get("Earnings Date")
+                if earnings_entry is not None:
+                    if isinstance(earnings_entry, (list, tuple)):
+                        for entry in earnings_entry:
+                            normalized = normalize_date(entry)
+                            if normalized is not None:
+                                dates.append(normalized)
+                    else:
+                        normalized = normalize_date(earnings_entry)
+                        if normalized is not None:
+                            dates.append(normalized)
             elif hasattr(calendar, "empty") and not calendar.empty:
-                # Calendar is a DataFrame
-                earnings_dates = calendar.index
-                if len(earnings_dates) > 0:
-                    next_earnings = earnings_dates[0]
-                    return str(next_earnings.strftime("%Y-%m-%d"))
+                for entry in calendar.index:
+                    normalized = normalize_date(entry)
+                    if normalized is not None:
+                        dates.append(normalized)
 
-        return None
+        if not dates:
+            return None
+
+        now = pd.Timestamp.now().normalize()
+        future_dates = [dt for dt in dates if dt >= now]
+        selected = min(future_dates) if future_dates else max(dates)
+
+        return selected.strftime("%Y-%m-%d")
 
     except Exception as e:
         print("Error fetching earnings call date:", e)

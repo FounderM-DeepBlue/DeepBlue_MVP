@@ -1,11 +1,11 @@
 {
-  "generated_at": "2025-11-17T22:58:11.609343",
+  "generated_at": "2025-11-18T11:48:02.851180",
   "summary": {
     "total_todo_comments": 0,
     "todo_by_type": {},
     "total_files_analyzed": 42,
-    "total_lines_of_code": 4329,
-    "high_complexity_functions_count": 8
+    "total_lines_of_code": 4369,
+    "high_complexity_functions_count": 9
   },
   "todos": {},
   "complexity": {
@@ -44,23 +44,28 @@
     "src\\data\\fundamental_analysis.py": [
       {
         "function": "fundamental_score",
-        "line": 21,
+        "line": 22,
         "complexity": 21
       },
       {
         "function": "fetch_company_data",
-        "line": 162,
+        "line": 163,
         "complexity": 9
       },
       {
         "function": "compute_positive_quarterly_revenue_growth",
-        "line": 242,
+        "line": 243,
         "complexity": 9
       },
       {
         "function": "get_upcoming_earnings_call",
-        "line": 297,
-        "complexity": 12
+        "line": 298,
+        "complexity": 17
+      },
+      {
+        "function": "normalize_date",
+        "line": 309,
+        "complexity": 4
       }
     ],
     "src\\data\\options_analysis.py": [
@@ -392,57 +397,57 @@
       },
       {
         "function": "reset_forecast_state",
-        "line": 316,
+        "line": 318,
         "complexity": 1
       },
       {
         "function": "analyze_stock",
-        "line": 322,
+        "line": 324,
         "complexity": 7
       },
       {
         "function": "cleanup",
-        "line": 335,
+        "line": 337,
         "complexity": 8
       },
       {
         "function": "show_results_screen",
-        "line": 382,
+        "line": 384,
         "complexity": 3
       },
       {
         "function": "display_stock_info",
-        "line": 414,
+        "line": 416,
         "complexity": 10
       },
       {
         "function": "display_fundamental_analysis",
-        "line": 459,
+        "line": 461,
         "complexity": 3
       },
       {
         "function": "display_options_analysis",
-        "line": 474,
+        "line": 476,
         "complexity": 3
       },
       {
         "function": "show_error",
-        "line": 486,
+        "line": 488,
         "complexity": 1
       },
       {
         "function": "_asyncio_exception_handler",
-        "line": 493,
+        "line": 495,
         "complexity": 3
       },
       {
         "function": "refresh_options_with_forecast",
-        "line": 503,
+        "line": 505,
         "complexity": 2
       },
       {
         "function": "show_analysis_summary",
-        "line": 510,
+        "line": 512,
         "complexity": 22
       }
     ],
@@ -749,16 +754,16 @@
       {
         "function": "create_view",
         "line": 18,
-        "complexity": 1
+        "complexity": 2
       },
       {
         "function": "start_animation",
-        "line": 56,
+        "line": 79,
         "complexity": 5
       },
       {
         "function": "animate_loading",
-        "line": 76,
+        "line": 99,
         "complexity": 3
       }
     ],
@@ -801,7 +806,7 @@
     "src\\config\\dependencies.py": 75,
     "src\\config\\settings.py": 4,
     "src\\config\\__init__.py": 0,
-    "src\\data\\fundamental_analysis.py": 261,
+    "src\\data\\fundamental_analysis.py": 279,
     "src\\data\\options_analysis.py": 144,
     "src\\data\\technical_analysis.py": 574,
     "src\\data\\yahoo_client.py": 123,
@@ -817,7 +822,7 @@
     "src\\services\\technical_entries.py": 78,
     "src\\services\\yahoo_client.py": 3,
     "src\\services\\__init__.py": 8,
-    "src\\ui\\main_app.py": 489,
+    "src\\ui\\main_app.py": 491,
     "src\\ui\\__init__.py": 0,
     "src\\utils\\cache.py": 56,
     "src\\utils\\exceptions.py": 9,
@@ -835,7 +840,7 @@
     "src\\ui\\handlers\\chart_handler.py": 267,
     "src\\ui\\handlers\\__init__.py": 4,
     "src\\ui\\views\\input_view.py": 68,
-    "src\\ui\\views\\loading_view.py": 70,
+    "src\\ui\\views\\loading_view.py": 90,
     "src\\ui\\views\\results_view.py": 168,
     "src\\ui\\views\\__init__.py": 5
   },
@@ -843,8 +848,14 @@
     {
       "file": "src\\data\\fundamental_analysis.py",
       "function": "fundamental_score",
-      "line": 21,
+      "line": 22,
       "complexity": 21
+    },
+    {
+      "file": "src\\data\\fundamental_analysis.py",
+      "function": "get_upcoming_earnings_call",
+      "line": 298,
+      "complexity": 17
     },
     {
       "file": "src\\data\\options_analysis.py",
@@ -855,7 +866,7 @@
     {
       "file": "src\\ui\\main_app.py",
       "function": "show_analysis_summary",
-      "line": 510,
+      "line": 512,
       "complexity": 22
     },
     {

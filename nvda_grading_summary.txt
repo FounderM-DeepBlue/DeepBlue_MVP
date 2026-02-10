@@ -1,0 +1,44 @@
+NVDA Options Grading Analysis - Summary
+=========================================
+
+Test Results:
+- Current Price: $186.52
+- Total Options: 31
+- All Options Grade: A tier
+
+Why All Options Are A Tier:
+---------------------------
+All 31 NVDA options within ±12.5% strike range meet A tier criteria:
+- Spread: 0.43% - 4.35% (all within A tier's 0-5% requirement)
+- Volume: 628 - 109,211 (all >= 500, meeting A tier requirement)
+- Open Interest: 2,944 - 143,606 (all >= 1000, meeting A tier requirement)
+- Distance: 0.26% - 4.84% (all <= 5.0%, meeting A tier requirement)
+
+Conclusion:
+----------
+The grading logic is working correctly. All 31 options genuinely meet A tier
+criteria because NVDA is a highly liquid stock and options within ±12.5% of
+current price are all high quality.
+
+Tier Logic Issue Found:
+----------------------
+There IS a potential issue with the tier system design:
+- A_MINUS tier requires spread between 5.0% - 6.0%
+- An option with spread < 5.0% but OI < 1000 or Volume < 500 will be UNGRADED
+- This means options just below A tier quality but with good spreads get filtered out
+
+However, this doesn't affect NVDA because all NVDA options have spreads < 5.0%
+AND meet all other A tier requirements.
+
+To See Lower Tiers:
+------------------
+To see lower tier options (A-, B+, B, B-), you would need:
+1. Options with spreads > 5.0% (but currently all NVDA options have spreads < 5.0%)
+2. Options with OI < 1000 (but currently all NVDA options have OI >= 1000)
+3. Options with volume < 500 (but currently all NVDA options have volume >= 500)
+4. Options with distance > 5.0% (but currently all NVDA options have distance <= 5.0%)
+
+Since NVDA is such a liquid stock, options within ±12.5% of current price all
+meet A tier criteria. Lower tier options would be found further from the money
+or in less liquid expirations, but those are outside the ±12.5% range we're
+checking.

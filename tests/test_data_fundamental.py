@@ -374,6 +374,59 @@ class TestGetUpcomingEarningsCall:
 
             assert result == "2024-01-25"
 
+    def test_get_upcoming_earnings_call_scalar_entry(self, mock_yahoo_client):
+        """Test earnings call when calendar entry is scalar, not iterable."""
+        with patch(
+            "src.data.fundamental_analysis.YahooClient", return_value=mock_yahoo_client
+        ), patch(
+            "src.data.fundamental_analysis.pd.Timestamp.now",
+            return_value=pd.Timestamp("2025-01-01"),
+        ):
+            mock_yahoo_client._ticker.calendar = {
+                "Earnings Date": pd.Timestamp("2025-03-01")
+            }
+
+            result = get_upcoming_earnings_call("AAPL")
+
+            assert result == "2025-03-01"
+
+    def test_get_upcoming_earnings_call_timezone_index(self, mock_yahoo_client):
+        """Ensure timezone-aware dates get normalized before selection."""
+        with patch(
+            "src.data.fundamental_analysis.YahooClient", return_value=mock_yahoo_client
+        ), patch(
+            "src.data.fundamental_analysis.pd.Timestamp.now",
+            return_value=pd.Timestamp("2025-01-01"),
+        ):
+            calendar_df = pd.DataFrame(
+                {"Earnings Date": ["2025-05-01"]},
+                index=[pd.Timestamp("2025-05-01", tz="UTC")],
+            )
+            mock_yahoo_client._ticker.calendar = calendar_df
+
+            result = get_upcoming_earnings_call("AAPL")
+
+            assert result == "2025-05-01"
+
+    def test_get_upcoming_earnings_call_selects_future_date(self, mock_yahoo_client):
+        """Ensure the next upcoming date is chosen when calendar contains past dates."""
+        with patch(
+            "src.data.fundamental_analysis.YahooClient", return_value=mock_yahoo_client
+        ), patch(
+            "src.data.fundamental_analysis.pd.Timestamp.now",
+            return_value=pd.Timestamp("2025-01-01"),
+        ):
+            mock_yahoo_client._ticker.calendar = {
+                "Earnings Date": [
+                    pd.Timestamp("2024-11-20"),
+                    pd.Timestamp("2025-02-15"),
+                ]
+            }
+
+            result = get_upcoming_earnings_call("AAPL")
+
+            assert result == "2025-02-15"
+
     def test_get_upcoming_earnings_call_none(self, mock_yahoo_client):
         """Test earnings call when no date available."""
         with patch(

@@ -305,7 +305,9 @@ class MainAppModule:
                 return
             column.controls.clear()
 
-            loading_screen = self.loading_view.create_view(symbol)
+            loading_screen = self.loading_view.create_view(
+                symbol, on_back=lambda e=None: self.show_input_screen()
+            )
             self.loading_container = loading_screen
             column.controls.append(loading_screen)
             self.page.update()
